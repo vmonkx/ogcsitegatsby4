@@ -1,7 +1,7 @@
 import React from "react";
 import styled from "styled-components";
 
-import NumberedItem from "./NumberedItem";
+import StatCardNumbers from "./StatCardNumbers";
 
 import { GatsbyImage } from "gatsby-plugin-image";
 
@@ -119,6 +119,7 @@ const ChildWrapper = styled.div`
 
 const NumberWrapper = styled.div`
   flex-grow: 1;
+  width: 100%;
 `;
 
 const ImageWrapper = styled.div`
@@ -194,14 +195,7 @@ function MainAdvantageItem({ image, title, content, numbers, textPosition }) {
               <ChildWrapper>
                 {numbers && (
                   <NumberWrapper>
-                    {numbers.map((num) => (
-                      <NumberedItem
-                        key={num.number.toString()}
-                        index={num.number}
-                        header={num.descr}
-                        $large={true}
-                      />
-                    ))}
+                    <StatCardNumbers items={numbers} />
                   </NumberWrapper>
                 )}
                 {content && (
