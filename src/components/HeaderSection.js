@@ -15,13 +15,15 @@ const DescrTooltip = styled.div`
   }
 `;
 
-function HeaderSection({ title, descr }) {
+function HeaderSection({ title, descr, as = "h2" }) {
   return (
     <React.Fragment>
-      <HeaderSectionStyled>{title}</HeaderSectionStyled>
-      <DescrTooltip>
-        <span>{descr}</span>
-      </DescrTooltip>
+      <HeaderSectionStyled as={as}>{title}</HeaderSectionStyled>
+      {descr && (
+        <DescrTooltip>
+          <span>{descr}</span>
+        </DescrTooltip>
+      )}
     </React.Fragment>
   );
 }

@@ -159,6 +159,22 @@ exports.createSchemaCustomization = ({ actions }) => {
 };
  */
 const path = require(`path`);
+const { isCategoryHidden } = require(`./src/utils/hiddenCategories`);
+
+exports.onCreatePage = ({ page, actions, getNode }) => {
+  const { deletePage } = actions;
+
+  if (page.path.startsWith("/category/") && page.context?.id) {
+    const categoryNode = getNode(page.context.id);
+    if (
+      categoryNode &&
+      categoryNode.internal?.type === "STRAPI_CATEGORY" &&
+      isCategoryHidden(categoryNode.documentId)
+    ) {
+      deletePage(page);
+    }
+  }
+};
 
 async function turnArticleIntoPages({ graphql, actions }) {
   const result = await graphql(`
@@ -175,8 +191,9 @@ async function turnArticleIntoPages({ graphql, actions }) {
   );
 
   Array.from({ length: pageCount }).forEach((_, i) => {
+    if (i === 0) return; // /blog/ is already served by src/pages/blog.js
     actions.createPage({
-      path: `/blog/${i + 1}`,
+      path: `/blog/${i + 1}/`,
       component: path.resolve(`./src/pages/blog.js`),
 
       context: {
@@ -193,76 +210,261 @@ exports.createPages = async ({ graphql, actions }) => {
 };
 
 exports.onPostBuild = async ({ graphql }) => {
-  const fs = require('fs');
-  const path = require('path');
-  const siteUrl = process.env.SITE_URL || 'https://www.ogcclinic.ru';
+  const fs = require("fs");
+  const path = require("path");
+  const siteUrl = (process.env.SITE_URL || "https://www.ogcclinic.ru").replace(
+    /\/$/,
+    ""
+  );
 
-  // Получаем список популярных услуг из Strapi
+  const cleanText = (str, maxLen = 180) => {
+    if (!str) return "";
+    const normalized = String(str)
+      .replace(/\s+/g, " ")
+      .replace(/\s+,/g, ",")
+      .trim();
+    if (normalized.length <= maxLen) return normalized;
+    return `${normalized.slice(0, maxLen).replace(/\s+\S*$/, "")}…`;
+  };
+
+  const getPriceRangeText = (prices = []) => {
+    const nums = prices.flatMap((group) =>
+      (group.priceItem || []).reduce((acc, item) => {
+        const cleaned = item?.price
+          ? String(item.price).replace(/\s+/g, "").replace(",", ".")
+          : "";
+        const n = parseFloat(cleaned);
+        if (Number.isFinite(n) && n > 0) acc.push(Math.round(n));
+        return acc;
+      }, [])
+    );
+    if (nums.length === 0) return "";
+    const min = Math.min(...nums);
+    const max = Math.max(...nums);
+    return min === max
+      ? `Стоимость: ${min.toLocaleString("ru-RU")} ₽.`
+      : `Стоимость: от ${min.toLocaleString("ru-RU")} до ${max.toLocaleString("ru-RU")} ₽.`;
+  };
+
   const result = await graphql(`
     {
-      allStrapiService(
-        filter: { featured: { eq: true } }
-        sort: { updatedAt: DESC }
-      ) {
+      allStrapiService(sort: { updatedAt: DESC }) {
         edges {
           node {
             name
             slug
+            featured
+            category {
+              documentId
+              name
+              slug
+            }
+            seo {
+              description
+            }
+            prices {
+              priceItem {
+                price
+              }
+            }
+          }
+        }
+      }
+      allStrapiCategory(sort: { name: ASC }) {
+        edges {
+          node {
+            documentId
+            name
+            slug
+            description
             seo {
               description
             }
           }
         }
       }
+      allStrapiPersonal(sort: { strapi_id: ASC }) {
+        edges {
+          node {
+            name
+            slug
+            specialty
+            diploma
+          }
+        }
+      }
     }
   `);
 
-  let popularServicesText = "";
-  if (result.data && result.data.allStrapiService) {
-    popularServicesText = "## Популярные процедуры\n";
-    result.data.allStrapiService.edges.forEach(({ node }) => {
-      const description = node.seo && node.seo.description ? `: ${node.seo.description}` : "";
-      popularServicesText += `- [${node.name}](${siteUrl}/services/${node.slug}/)${description}\n`;
-    });
-  }
+  const allServices = (result.data?.allStrapiService?.edges || [])
+    .map(({ node }) => node)
+    .filter((s) => !isCategoryHidden(s.category?.documentId));
+
+  const featuredServices = allServices.filter((s) => s.featured);
+
+  const visibleCategories = (result.data?.allStrapiCategory?.edges || [])
+    .map(({ node }) => node)
+    .filter((c) => !isCategoryHidden(c.documentId));
+
+  const specialists = (result.data?.allStrapiPersonal?.edges || []).map(
+    ({ node }) => node
+  );
+
+  const popularServicesText = featuredServices
+    .map((node) => {
+      const priceText = getPriceRangeText(node.prices);
+      const descr = cleanText(node.seo?.description, 160);
+      const tail = [descr, priceText].filter(Boolean).join(" ");
+      return `- [${node.name}](${siteUrl}/services/${node.slug}/)${tail ? `: ${tail}` : ""}`;
+    })
+    .join("\n");
+
+  const categoriesText = visibleCategories
+    .map((cat) => {
+      const descr = cleanText(cat.seo?.description || cat.description, 150);
+      return `- [${cat.name}](${siteUrl}/category/${cat.slug}/)${descr ? `: ${descr}` : ""}`;
+    })
+    .join("\n");
+
+  const specialistsShortText = specialists
+    .map(
+      (doc) =>
+        `- [${doc.name}](${siteUrl}/about/${doc.slug}/): ${cleanText(doc.specialty, 120)}`
+    )
+    .join("\n");
 
   const llmsContent = `# OGC Clinic (Клиника доктора Горчаковой)
 
-> Косметологическая клиника экспертного уровня в Казани. Инъекционные и аппаратные технологии премиум-класса, современная диагностика кожи и эстетическая косметология.
+> Медицинская клиника экспертной косметологии и дерматологии в Казани (ООО «Здоровье красоты»). Более 20 оригинальных аппаратных методик с одобрением FDA и более 40 инъекционных протоколов.
 
 ## Основные разделы сайта
 
-- [Все услуги](${siteUrl}/services/): Полный каталог процедур аппаратной, инъекционной и эстетической косметологии.
-- [Врачи клиники](${siteUrl}/about/): Команда сертифицированных специалистов с высшим медицинским образованием.
-- [Цены](${siteUrl}/price/): Актуальный прайс-лист на все виды услуг клиники.
-- [Акции](${siteUrl}/promo/): Текущие спецпредложения, скидки на процедуры и подарки для новых пациентов.
-- [Отзывы](${siteUrl}/reviews/): Реальные отзывы и оценки процедур от наших пациентов.
+- [Главная страница](${siteUrl}/): Обзор клиники OGC Clinic, ключевых направлений, преимуществ и актуальных предложений.
+- [Все услуги](${siteUrl}/services/): Полный каталог процедур аппаратной, инъекционной, лазерной и эстетической косметологии.
+- [О клинике и врачи](${siteUrl}/about/): Информация о клинике и команда сертифицированных специалистов с высшим медицинским образованием.
+- [Цены](${siteUrl}/price/): Актуальный прайс-лист с кодами номенклатуры Минздрава РФ на все услуги клиники.
+- [Акции](${siteUrl}/promo/): Действующие специальные предложения и сезонные программы.
+- [Блог](${siteUrl}/blog/): Новости клиники, обзоры технологий и профессиональные мероприятия врачей.
+- [Отзывы](${siteUrl}/reviews/): Ссылки на верифицированные профили клиники с отзывами на Яндекс Картах, 2ГИС, ПроДокторов и Flamp.
+- [Контакты](${siteUrl}/contacts/): Адрес в Казани, телефон для записи и карта проезда.
+- [Сведения о медицинской организации](${siteUrl}/docs/info/): Юридические реквизиты ООО «Здоровье красоты», режим работы и медицинская лицензия.
+
+## Популярные процедуры
 
 ${popularServicesText}
-## Специализация
 
-- [Аппаратная косметология](${siteUrl}/category/apparatnaya-kosmetologiya/): SMAS-лифтинг (Ulthera System), криолиполиз, лазерное омоложение, микроигольчатый RF-лифтинг, лазерная эпиляция.
-- [Инъекционная косметология](${siteUrl}/category/inekcionnaya-kosmetologiya/): Контурная пластика (коррекция и увеличение губ в Казани), ботулинотерапия, биоревитализация, мезотерапия.
-- [Эстетическая косметология](${siteUrl}/category/esteticheskaya-kosmetologiya/): Уходы премиум-класса, пилинги, чистки лица.
-- [Инновационные методы](${siteUrl}/services/): Укрепление мышц тазового дна на аппарате BTL Emsella, безоперационная коррекция фигуры.
+## Направления и категории
+
+${categoriesText}
+
+## Специалисты клиники
+
+${specialistsShortText}
 
 ## Ключевые факты
 
-- Отрасль: Медицинская косметология, эстетическая медицина
-- Расположение: Казань, Республика Татарстан, Россия
-- Лицензия: Официальная медицинская лицензия на осуществление деятельности
-- Оборудование: Только оригинальные сертифицированные аппараты мировых брендов (США, Европа) одобренные FDA
-- Врачи: Сертифицированные врачи-косметологи с высшим медицинским образованием
-- Подход: Сочетание аппаратных и инъекционных методик для естественного омоложения без эффекта «маски»
+- Юридическое лицо: ООО «Здоровье красоты» (ИНН 1660201210, ОГРН 1141690030393), основана в 2014 году
+- Основатель и главный врач: Горчакова Ольга Александровна (врач-дерматовенеролог, косметолог, преподаватель кафедры фундаментальной медицины КФУ, сертифицированный тренер-эксперт Merz Aesthetics)
+- Отрасль: Медицинская косметология, дерматология, эстетическая медицина
+- Расположение: г. Казань, Республика Татарстан, Россия (ул. Николая Ершова, д. 57г, пом. 1000)
+- Лицензия: Официальная медицинская лицензия Минздрава Республики Татарстан
+- Оборудование: Оригинальные сертифицированные аппараты мировых брендов (Ulthera System, Ultraformer MPT, BBL HERO, Fotona, Clarity II, Emsculpt, Volnewmer, HELEO4, Hydrafacial)
+- Полная версия каталога для AI: ${siteUrl}/llms-full.txt
 
 ## Контакты
 
-- Веб-сайт: ${siteUrl}
+- Веб-сайт: ${siteUrl}/
 - Телефон: +7 (843) 206-07-07
-- Адрес: Россия, Республика Татарстан, г. Казань, ул. Николая Ершова, 57г
-- Социальные сети: Telegram (t.me/ogcclinic), ВКонтакте (vk.com/ogcclinic)
+- Email: info@gorchakova-clinic.ru
+- Адрес: 420061, Россия, Республика Татарстан, г. Казань, ул. Николая Ершова, д. 57г, пом. 1000
+- Режим работы: Понедельник – Суббота с 09:00 до 21:00, воскресенье — выходной
+- Социальные сети и профили: Telegram (https://t.me/ogcclinic), ВКонтакте (https://vk.com/ogcclinic), YouTube (https://www.youtube.com/channel/UCImB6JGxRVEkkBW1WhzOVUw), ПроДокторов (https://prodoctorov.ru/kazan/lpu/117014-klinika-doktora-gorchakovoy/), Яндекс Карты (https://yandex.ru/profile/1393521901), 2ГИС (https://2gis.ru/kazan/firm/70000001017617277)
 `;
 
-  fs.writeFileSync(path.join(__dirname, 'public', 'llms.txt'), llmsContent);
-  console.log("✅ Successfully generated llms.txt in public/ folder with dynamic popular services");
+  // Build comprehensive llms-full.txt with all services grouped by category and full specialist details
+  const servicesByCat = visibleCategories
+    .map((cat) => {
+      const catServices = allServices.filter(
+        (s) => s.category?.slug === cat.slug
+      );
+      if (catServices.length === 0) return "";
+      const list = catServices
+        .map((s) => {
+          const priceText = getPriceRangeText(s.prices);
+          const descr = cleanText(s.seo?.description, 220);
+          const tail = [descr, priceText].filter(Boolean).join(" ");
+          return `- [${s.name}](${siteUrl}/services/${s.slug}/)${tail ? `: ${tail}` : ""}`;
+        })
+        .join("\n");
+      return `### ${cat.name}\nURL категории: ${siteUrl}/category/${cat.slug}/\n\n${list}`;
+    })
+    .filter(Boolean)
+    .join("\n\n");
+
+  const specialistsFullText = specialists
+    .map((doc) => {
+      const diploma = doc.diploma ? ` Образование: ${cleanText(doc.diploma, 160)}.` : "";
+      return `- [${doc.name}](${siteUrl}/about/${doc.slug}/): ${cleanText(doc.specialty, 140)}.${diploma}`;
+    })
+    .join("\n");
+
+  const llmsFullContent = `# OGC Clinic (Клиника доктора Горчаковой) — Полный справочник для AI
+
+> Медицинская клиника экспертной косметологии и дерматологии в Казани (ООО «Здоровье красоты», ИНН 1660201210, ОГРН 1141690030393). Полный каталог процедур, ценовых диапазонов и специалистов клиники.
+
+## Основные страницы
+
+- [Главная](${siteUrl}/)
+- [Все услуги](${siteUrl}/services/)
+- [Прайс-лист](${siteUrl}/price/)
+- [О клинике и команда](${siteUrl}/about/)
+- [Акции](${siteUrl}/promo/)
+- [Блог](${siteUrl}/blog/)
+- [Отзывы](${siteUrl}/reviews/)
+- [Контакты](${siteUrl}/contacts/)
+- [Сведения о медицинской организации](${siteUrl}/docs/info/)
+- [Политика конфиденциальности](${siteUrl}/docs/privacy/)
+
+## Полный каталог услуг по направлениям
+
+${servicesByCat}
+
+## Команда специалистов
+
+${specialistsFullText}
+
+## Контакты и реквизиты
+
+- Организация: ООО «Здоровье красоты» (OGC Clinic — Клиника доктора Горчаковой)
+- ИНН / ОГРН: 1660201210 / 1141690030393
+- Адрес: 420061, г. Казань, ул. Николая Ершова, д. 57г, пом. 1000
+- Координаты: 55.801212, 49.174007
+- Телефон: +7 (843) 206-07-07
+- Email: info@gorchakova-clinic.ru
+- Режим работы: Пн–Сб 09:00–21:00, Вс — выходной
+- Веб-сайт: ${siteUrl}/
+- Профили: https://t.me/ogcclinic | https://vk.com/ogcclinic | https://www.youtube.com/channel/UCImB6JGxRVEkkBW1WhzOVUw | https://prodoctorov.ru/kazan/lpu/117014-klinika-doktora-gorchakovoy/ | https://yandex.ru/profile/1393521901 | https://2gis.ru/kazan/firm/70000001017617277
+`;
+
+  fs.writeFileSync(path.join(__dirname, "public", "llms.txt"), llmsContent);
+  fs.writeFileSync(
+    path.join(__dirname, "public", "llms-full.txt"),
+    llmsFullContent
+  );
+
+  // Append IETF Content-Signal directive to robots.txt if generated
+  const robotsPath = path.join(__dirname, "public", "robots.txt");
+  if (fs.existsSync(robotsPath)) {
+    const robotsTxt = fs.readFileSync(robotsPath, "utf8");
+    if (!/Content-Signal:/i.test(robotsTxt)) {
+      fs.writeFileSync(
+        robotsPath,
+        `${robotsTxt.trimEnd()}\nContent-Signal: ai-train=yes, search=yes, ai-retrieval=yes\n`
+      );
+    }
+  }
+
+  console.log(
+    "✅ Generated public/llms.txt, public/llms-full.txt, and updated robots.txt"
+  );
 };

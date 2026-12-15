@@ -12,6 +12,7 @@ import { GatsbyImage, getImage } from "gatsby-plugin-image";
 import MarkdownArticle from "../components/MarkdownArticle";
 import NavigationBack from "../components/NavigationBack";
 import Seo from "../components/Seo";
+import { HeaderSectionStyled } from "../components/Styled/HeaderStyled";
 
 const PageWraper = styled.div`
   .cover-wrapper {
@@ -96,7 +97,7 @@ function AboutPage({ data: { strapiAboutPage, allStrapiPersonal } }) {
 
       <SectionMain>
         <Container>
-          <HeaderService title="Специалисты клиники" />
+          <HeaderSectionStyled>Специалисты клиники</HeaderSectionStyled>
           <SpecialistList list={personals} />
         </Container>
       </SectionMain>
@@ -183,53 +184,92 @@ export const query = graphql`{
       }
     }
   }
+  site {
+    siteMetadata {
+      url
+    }
+  }
 }`;
 
 export const Head = ({ location, data }) => {
-  const { strapiAboutPage, allStrapiPersonal } = data;
+  const { strapiAboutPage, allStrapiPersonal, site } = data;
   const seoData = strapiAboutPage?.seo;
   const personals = allStrapiPersonal?.edges || [];
 
-  const siteUrl = "https://ogcclinic.ru"; // Use production URL for schema
+  const siteUrl = (site?.siteMetadata?.url || "https://www.ogcclinic.ru").replace(
+    /\/$/,
+    ""
+  );
 
-  // Generate Person objects for the clinic's specialists
-  const employees = personals.map(({ node }) => {
+  // Generate Person/Physician objects for the clinic's specialists
+  const employee = personals.map(({ node }) => {
     const imageUrl = node.avatar?.url;
     const finalImageUrl = imageUrl
       ? imageUrl.startsWith("http")
         ? imageUrl
         : `${siteUrl}${imageUrl}`
       : undefined;
+    const isPhysician = /врач/i.test(node.specialty || "");
+    const personUrl = `${siteUrl}/about/${node.slug}/`;
 
     return {
-      "@type": "Person",
+      "@type": isPhysician ? ["Person", "Physician"] : "Person",
+      "@id": `${personUrl}#person`,
       name: node.name,
       jobTitle: node.specialty,
       ...(finalImageUrl && { image: finalImageUrl }),
-      url: `${siteUrl}/specialist/${node.slug}/`,
+      url: personUrl,
     };
   });
 
   const aboutSchema = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
+    "@id": `${siteUrl}/about/#aboutpage`,
     name: seoData?.title || "О клинике",
-    description: seoData?.description || "Информация о клинике доктора Горчаковой - OGC clinic.",
-    url: `${siteUrl}${location.pathname}`,
-    mainEntity: {
-      "@type": "MedicalClinic",
-      "@id": `${siteUrl}/#organization`,
-      employees: employees,
+    description:
+      seoData?.description ||
+      "Информация о клинике доктора Горчаковой - OGC clinic.",
+    url: `${siteUrl}/about/`,
+    isPartOf: {
+      "@id": `${siteUrl}/#website`,
     },
+    mainEntity: {
+      "@id": `${siteUrl}/#organization`,
+      employee,
+    },
+  };
+
+  const breadCrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Главная",
+        item: `${siteUrl}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "О клинике",
+        item: `${siteUrl}/about/`,
+      },
+    ],
   };
 
   return (
     <Seo
       title={seoData?.title || "О клинике"}
-      description={seoData?.description || "Информация о клинике доктора Горчаковой - OGC clinic."}
+      description={
+        seoData?.description ||
+        "Информация о клинике доктора Горчаковой - OGC clinic."
+      }
       meta={seoData?.meta || []}
       cover={seoData?.shareImage?.url}
       pathname={location.pathname}
+      breadCrumbSchema={breadCrumbSchema}
       customSchema={aboutSchema}
     />
   );

@@ -51,6 +51,7 @@ export const query = graphql`
         description
         specialty
         name
+        slug
         miniature {
           id
           mime
@@ -77,6 +78,26 @@ export const query = graphql`
 `;
 
 export const Head = ({ location, params, data, pageContext }) => {
+  const siteUrl = (
+    data.site?.siteMetadata?.url || "https://www.ogcclinic.ru"
+  ).replace(/\/$/, "");
+  const normalizedPath = location.pathname.endsWith("/")
+    ? location.pathname
+    : `${location.pathname}/`;
+  const pageUrl = `${siteUrl}${normalizedPath}`;
+  const localCoverSrc = getSrc(data.strapiArticle.image?.localFile);
+  const articleImageUrl = localCoverSrc
+    ? `${siteUrl}${localCoverSrc}`
+    : data.strapiArticle.image?.url?.startsWith("http")
+      ? data.strapiArticle.image.url
+      : `${siteUrl}${data.strapiArticle.image?.url || "/ogc-logo.png"}`;
+
+  const personal = data.strapiArticle.personal;
+  const authorUrl = personal?.slug
+    ? `${siteUrl}/about/${personal.slug}/`
+    : undefined;
+  const isPhysician = /врач/i.test(personal?.specialty || "");
+
   const breadCrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -84,64 +105,72 @@ export const Head = ({ location, params, data, pageContext }) => {
       {
         "@type": "ListItem",
         position: 1,
-        item: {
-          "@id": `${data.site.siteMetadata?.url}/blog`,
-          name: "Новости клиники",
-        },
+        name: "Главная",
+        item: `${siteUrl}/`,
       },
       {
         "@type": "ListItem",
         position: 2,
-        item: {
-          "@id": `${data.site.siteMetadata?.url}${location.pathname}`,
-          name: `${data.strapiArticle.title}`,
-        },
+        name: "Блог клиники",
+        item: `${siteUrl}/blog/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: `${data.strapiArticle.title}`,
+        item: pageUrl,
       },
     ],
   };
 
- 
-
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
-    "mainEntityOfPage": {
+    "@id": `${pageUrl}#article`,
+    mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `${data.site.siteMetadata?.url}${location.pathname}`,
+      "@id": pageUrl,
     },
-    "headline": data.strapiArticle.title,
-    "description": data.strapiArticle.description,
-    "image": data.strapiArticle.image.url.startsWith("http")
-      ? data.strapiArticle.image.url
-      : `${data.site.siteMetadata?.url}${data.strapiArticle.image.url}`,
-    "author": {
-      "@type": "Person",
-      "name": data.strapiArticle.personal.name,
-    },
-    "publisher": {
-      "@type": "Organization",
-      "name": "OGC clinic",
-      "logo": {
-        "@type": "ImageObject",
-        "url": `${data.site.siteMetadata?.url}/logo.png`, // Fallback for standard schema validation
+    headline: data.strapiArticle.title,
+    description: data.strapiArticle.description,
+    image: articleImageUrl,
+    inLanguage: "ru-RU",
+    author: {
+      "@type": isPhysician ? ["Person", "Physician"] : "Person",
+      ...(authorUrl && { "@id": `${authorUrl}#person`, url: authorUrl }),
+      name: personal?.name || "OGC clinic",
+      ...(personal?.specialty && { jobTitle: personal.specialty }),
+      worksFor: {
+        "@id": `${siteUrl}/#organization`,
       },
     },
-    "datePublished": data.strapiArticle.publishedAt,
-    "dateModified": data.strapiArticle.updatedAt || data.strapiArticle.publishedAt,
+    publisher: {
+      "@id": `${siteUrl}/#organization`,
+    },
+    isPartOf: {
+      "@id": `${siteUrl}/#website`,
+    },
+    datePublished: data.strapiArticle.publishedAt,
+    dateModified:
+      data.strapiArticle.updatedAt || data.strapiArticle.publishedAt,
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", "article p"],
+    },
   };
 
   return (
     <Seo
       title={data.strapiArticle.title}
-      cover={getSrc(data.strapiArticle.image.localFile)}
+      cover={localCoverSrc}
       description={data.strapiArticle.description}
       breadCrumbSchema={breadCrumbSchema}
       articleSchema={articleSchema}
       publishedAt={data.strapiArticle.publishedAt}
       updatedAt={data.strapiArticle.updatedAt}
-      authorName={data.strapiArticle.personal.name}
+      authorName={personal?.name}
       ogtype="article"
-      pathname={location.pathname}
+      pathname={normalizedPath}
     />
   );
 };

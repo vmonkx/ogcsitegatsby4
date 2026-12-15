@@ -19,9 +19,20 @@ import { SectionMain } from "../components/Styled/Section";
 import NavigationBack from "../components/NavigationBack";
 import { PrimaryLinkStyled } from "../components/Styled/Link";
 import Seo from "../components/Seo";
+import { isCategoryHidden } from "../utils/hiddenCategories";
+
+const getVisiblePriceCategories = (groups = []) =>
+  groups
+    .map((category) => ({
+      ...category,
+      nodes: (category.nodes || []).filter(
+        (service) => !isCategoryHidden(service.category?.documentId)
+      ),
+    }))
+    .filter((category) => category.nodes.length > 0);
 
 function PricePage({ data: { allStrapiService } }) {
-  const categories = allStrapiService.group;
+  const categories = getVisiblePriceCategories(allStrapiService.group);
 
   const getServicePriceList = (prices) => {
     return (
@@ -83,6 +94,9 @@ export const query = graphql`{
         id
         name
         slug
+        category {
+          documentId
+        }
         prices {
           id
           title
@@ -101,32 +115,78 @@ export const query = graphql`{
 }`;
 
 export const Head = ({ location, data: { allStrapiService } }) => {
-  const categories = allStrapiService.group;
+  const siteUrl = "https://www.ogcclinic.ru";
+  const categories = getVisiblePriceCategories(allStrapiService.group);
   let positionCounter = 1;
+  const itemListElement = categories.flatMap((category) =>
+    (category.nodes || []).flatMap((service) =>
+      (service.prices || []).flatMap((priceGroup) =>
+        (priceGroup.priceItem || []).reduce((acc, priceItem) => {
+          const cleaned = priceItem?.price
+            ? String(priceItem.price).replace(/\s+/g, "").replace(",", ".")
+            : "";
+          const num = parseFloat(cleaned);
+          if (!Number.isFinite(num) || num <= 0) {
+            return acc;
+          }
+          const rawName = priceItem.name || priceGroup.title || service.name;
+          const fullName =
+            rawName &&
+            service.name &&
+            !rawName.toLowerCase().includes(service.name.toLowerCase())
+              ? `${service.name} — ${rawName}`
+              : rawName;
+          acc.push({
+            "@type": "ListItem",
+            position: positionCounter++,
+            item: {
+              "@type": "Service",
+              name: fullName,
+              url: `${siteUrl}/services/${service.slug}/`,
+              provider: {
+                "@id": `${siteUrl}/#organization`,
+              },
+              ...(priceItem.code && { identifier: priceItem.code }),
+              offers: {
+                "@type": "Offer",
+                price: String(Math.round(num)),
+                priceCurrency: "RUB",
+                availability: "https://schema.org/InStock",
+              },
+            },
+          });
+          return acc;
+        }, [])
+      )
+    )
+  );
+
   const schemaData = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "itemListElement": categories.flatMap(category => 
-      (category.nodes || []).flatMap(service =>
-        (service.prices || []).flatMap(priceGroup => 
-          (priceGroup.priceItem || []).map(priceItem => ({
-            "@type": "ListItem",
-            "position": positionCounter++,
-            "item": {
-              "@type": "Service",
-              "name": priceItem.name || priceGroup.title,
-              "description": priceItem.description || priceItem.name || priceGroup.title,
-              ...(priceItem.code && { "identifier": priceItem.code }),
-              "offers": {
-                "@type": "Offer",
-                "price": priceItem.price ? priceItem.price.toString().replace(/\\s/g, '') : "0",
-                "priceCurrency": "RUB"
-              }
-            }
-          }))
-        )
-      )
-    )
+    "@id": `${siteUrl}/price/#pricelist`,
+    name: "Прайс-лист на услуги OGC clinic",
+    numberOfItems: itemListElement.length,
+    itemListElement,
+  };
+
+  const breadCrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Главная",
+        item: `${siteUrl}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Стоимость услуг",
+        item: `${siteUrl}/price/`,
+      },
+    ],
   };
 
   return (
@@ -134,10 +194,8 @@ export const Head = ({ location, data: { allStrapiService } }) => {
       title="Стоимость услуг"
       description="Прайс-лист на услуги клиники доктора Горчаковой - OGC clinic"
       pathname={location.pathname}
-    >
-      <script type="application/ld+json">
-        {JSON.stringify(schemaData)}
-      </script>
-    </Seo>
+      breadCrumbSchema={breadCrumbSchema}
+      customSchema={schemaData}
+    />
   );
 };

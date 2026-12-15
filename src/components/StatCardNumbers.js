@@ -50,13 +50,14 @@ function parseStatNumber(raw) {
   };
 }
 
-const StatCardsList = styled.div`
+const StatCardsList = styled.ul`
   display: flex;
   flex-direction: column;
   gap: clamp(16px, 4.5vw, 22px);
   width: 100%;
   margin: 0;
   padding: 0;
+  list-style: none;
 
   @media ${(props) => props.theme.media.small} {
     gap: 16px;
@@ -75,7 +76,7 @@ const StatCardsList = styled.div`
   }
 `;
 
-const StatCard = styled(motion.div)`
+const StatCard = styled(motion.li)`
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -86,6 +87,7 @@ const StatCard = styled(motion.div)`
   box-shadow: none;
   padding: 0;
   margin: 0;
+  list-style: none;
   will-change: transform, opacity;
 
   @media ${(props) => props.theme.media.small} {
@@ -112,8 +114,9 @@ const StatCard = styled(motion.div)`
 `;
 
 const StatNumberBox = styled.div`
-  display: inline-grid;
+  display: inline-flex;
   align-items: center;
+  min-width: ${(props) => `${props.$digits}ch`};
   font-size: clamp(54px, 15vw, 68px);
   line-height: 0.85;
   font-weight: 700;
@@ -139,15 +142,7 @@ const StatNumberBox = styled.div`
   }
 `;
 
-const StatNumberSizer = styled.span`
-  grid-area: 1 / 1;
-  visibility: hidden;
-  pointer-events: none;
-  user-select: none;
-`;
-
 const StatNumberLive = styled.span`
-  grid-area: 1 / 1;
   text-align: left;
 `;
 
@@ -198,12 +193,11 @@ function StatCardNumbers({ items = DEFAULT_STATS }) {
     }));
   }, [items]);
 
-  const maxSizerText = useMemo(() => {
-    const maxLen = resolvedItems.reduce((max, item) => {
+  const maxDigits = useMemo(() => {
+    return resolvedItems.reduce((max, item) => {
       const len = item.parsed.formatValue(item.parsed.target).length;
       return Math.max(max, len);
     }, 2);
-    return "8".repeat(Math.max(2, maxLen));
   }, [resolvedItems]);
 
   useEffect(() => {
@@ -305,7 +299,6 @@ function StatCardNumbers({ items = DEFAULT_STATS }) {
       {resolvedItems.map((item, idx) => (
         <StatCard
           key={`${item.number}-${item.descr}-${idx}`}
-          aria-label={`${item.number} ${item.descr}`}
           initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
           animate={
             prefersReducedMotion || isInView
@@ -314,8 +307,7 @@ function StatCardNumbers({ items = DEFAULT_STATS }) {
           }
           transition={{ ...ENTRANCE_SPRING, delay: idx * STAGGER_SEC }}
         >
-          <StatNumberBox aria-hidden="true">
-            <StatNumberSizer>{maxSizerText}</StatNumberSizer>
+          <StatNumberBox $digits={maxDigits}>
             <StatNumberLive
               ref={(el) => {
                 valueRefs.current[idx] = el;
@@ -324,7 +316,7 @@ function StatCardNumbers({ items = DEFAULT_STATS }) {
               {item.parsed.formatValue(item.parsed.target)}
             </StatNumberLive>
           </StatNumberBox>
-          <StatDescription aria-hidden="true">{item.descr}</StatDescription>
+          <StatDescription>{item.descr}</StatDescription>
         </StatCard>
       ))}
     </StatCardsList>

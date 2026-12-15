@@ -27,6 +27,7 @@ import {
 } from "../../components/Styled/SpecialistStyled";
 
 import RussianName from "../../utils/getName";
+import { isCategoryHidden } from "../../utils/hiddenCategories";
 
 function SpecialistTemplatePage({ data, pageContext, location }) {
   const { toggle, setTextMessage } = useModalWindow();
@@ -37,6 +38,7 @@ function SpecialistTemplatePage({ data, pageContext, location }) {
   const categoriesPersonalArray = (strapiPersonal.services || []).reduce(
     (prev, service) => {
       if (!service || !service.category) return prev;
+      if (isCategoryHidden(service.category.documentId)) return prev;
       if (prev.some((category) => category.id === service.category.id)) {
         prev.forEach((category) => {
           if (category.id === service.category.id) {
@@ -85,7 +87,9 @@ function SpecialistTemplatePage({ data, pageContext, location }) {
           <SpecialistSectionStyled>
             <SpecialistWrapperInfoStyled>
               <div>
-                <HeaderSectionStyled>{strapiPersonal.name}</HeaderSectionStyled>
+                <HeaderSectionStyled as="h1">
+                  {strapiPersonal.name}
+                </HeaderSectionStyled>
                 <SpecialistSpecialStyled>
                   {strapiPersonal.specialty}
                 </SpecialistSpecialStyled>
@@ -242,6 +246,7 @@ export const query = graphql`
         slug
         category {
           id
+          documentId
           name
           slug
         }
@@ -276,7 +281,13 @@ export const query = graphql`
 export const Head = ({ location, params, data, pageContext }) => {
   const { strapiPersonal } = data || {};
   if (!strapiPersonal) return null;
-  const siteUrl = "https://ogcclinic.ru";
+  const siteUrl = (
+    data.site?.siteMetadata?.url || "https://www.ogcclinic.ru"
+  ).replace(/\/$/, "");
+  const normalizedPath = location.pathname.endsWith("/")
+    ? location.pathname
+    : `${location.pathname}/`;
+  const pageUrl = `${siteUrl}${normalizedPath}`;
 
   const breadCrumbSchema = {
     "@context": "https://schema.org",
@@ -285,41 +296,97 @@ export const Head = ({ location, params, data, pageContext }) => {
       {
         "@type": "ListItem",
         position: 1,
-        item: {
-          "@id": `${data.site.siteMetadata?.url}/about`,
-          name: "О клинике",
-        },
+        name: "Главная",
+        item: `${siteUrl}/`,
       },
       {
         "@type": "ListItem",
         position: 2,
-        item: {
-          "@id": `${data.site.siteMetadata?.url}${location.pathname}`,
-          name: `${strapiPersonal.name}`,
-        },
+        name: "О клинике",
+        item: `${siteUrl}/about/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: `${strapiPersonal.name}`,
+        item: pageUrl,
       },
     ],
   };
 
-  const imageUrl = strapiPersonal.cover?.url;
+  const imageUrl =
+    strapiPersonal.seo?.shareImage?.localFile?.childImageSharp?.resize?.src ||
+    strapiPersonal.cover?.url;
   const finalImageUrl = imageUrl
     ? imageUrl.startsWith("http")
       ? imageUrl
       : `${siteUrl}${imageUrl}`
     : undefined;
 
+  const isPhysician = /врач/i.test(strapiPersonal.specialty || "");
+  const credentials = [];
+  if (strapiPersonal.diploma) {
+    credentials.push({
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "degree",
+      name: strapiPersonal.diploma,
+    });
+  }
+  if (strapiPersonal.internship) {
+    credentials.push({
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "residency",
+      name: strapiPersonal.internship,
+    });
+  }
+  (strapiPersonal.retraining || []).forEach((item) => {
+    if (item?.title) {
+      credentials.push({
+        "@type": "EducationalOccupationalCredential",
+        credentialCategory: "certificate",
+        name: item.title,
+      });
+    }
+  });
+  (strapiPersonal.certificates || []).forEach((item) => {
+    if (item?.title) {
+      credentials.push({
+        "@type": "EducationalOccupationalCredential",
+        credentialCategory: "certificate",
+        name: item.title,
+      });
+    }
+  });
+
+  const knowsAbout = Array.from(
+    new Set(
+      (strapiPersonal.services || [])
+        .map((s) => s?.name)
+        .filter(Boolean)
+    )
+  ).slice(0, 12);
+
   const profileSchema = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
+    "@id": `${pageUrl}#profilepage`,
+    url: pageUrl,
+    name: `${strapiPersonal.name} — ${strapiPersonal.specialty}`,
+    isPartOf: {
+      "@id": `${siteUrl}/#website`,
+    },
     mainEntity: {
-      "@type": "Person",
+      "@type": isPhysician ? ["Person", "Physician"] : "Person",
+      "@id": `${pageUrl}#person`,
       name: strapiPersonal.name,
       jobTitle: strapiPersonal.specialty,
       description: strapiPersonal.description,
+      ...(isPhysician && { medicalSpecialty: "https://schema.org/Dermatology" }),
       ...(finalImageUrl && { image: finalImageUrl }),
-      url: `${siteUrl}${location.pathname}`,
+      ...(credentials.length > 0 && { hasCredential: credentials }),
+      ...(knowsAbout.length > 0 && { knowsAbout }),
+      url: pageUrl,
       worksFor: {
-        "@type": "MedicalClinic",
         "@id": `${siteUrl}/#organization`,
       },
     },
@@ -330,12 +397,13 @@ export const Head = ({ location, params, data, pageContext }) => {
       title={strapiPersonal.seo?.title || strapiPersonal.name}
       description={`${strapiPersonal.name} - ${strapiPersonal.seo?.description || strapiPersonal.specialty}`}
       cover={
-        strapiPersonal.seo?.shareImage?.localFile?.childImageSharp?.resize?.src || strapiPersonal.cover?.url
+        strapiPersonal.seo?.shareImage?.localFile?.childImageSharp?.resize?.src ||
+        strapiPersonal.cover?.url
       }
       breadCrumbSchema={breadCrumbSchema}
       customSchema={profileSchema}
       ogtype="profile"
-      pathname={location.pathname}
+      pathname={normalizedPath}
     />
   );
 };

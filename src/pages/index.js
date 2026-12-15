@@ -94,12 +94,18 @@ export const query = graphql`
 `;
 
 export const Head = () => {
+  const baseUrl = "https://www.ogcclinic.ru";
   const websiteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${baseUrl}/#website`,
     name: "Клиника доктора Горчаковой - OGC clinic",
-    url: "https://ogcclinic.ru/",
+    url: `${baseUrl}/`,
+    inLanguage: "ru-RU",
+    publisher: {
+      "@id": `${baseUrl}/#organization`,
+    },
   };
 
-  return <Seo customSchema={websiteSchema} />;
+  return <Seo pathname="/" customSchema={websiteSchema} />;
 };

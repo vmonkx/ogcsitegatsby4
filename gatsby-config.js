@@ -153,8 +153,8 @@ const strapiConfig = {
 module.exports = {
   siteMetadata: {
     title: `Клиника доктора Горчаковой - OGC clinic`,
-    description: `OGC clinic—косметологическая клиника экспертного уровня в Казани,мировые инъекционные и аппаратные технологии премиум-класса (лифтинг),современная диагностика кожи,эстетическая косметология,3D-визуализация`,
-    author: `Vladislav`,
+    description: `OGC clinic — косметологическая клиника экспертного уровня в Казани: оригинальные инъекционные и аппаратные технологии премиум-класса, диагностика кожи и эстетическая косметология.`,
+    author: `OGC clinic`,
     url: process.env.SITE_URL,
     lang: "ru",
     locale: "ru_RU",
@@ -175,7 +175,84 @@ module.exports = {
       resolve: `gatsby-plugin-sitemap`,
       options: {
         output: "/",
-        excludes: [`${process.env.SITE_URL}/test/`],
+        excludes: ["/test/", "/blog/[0-9]*"],
+        query: `
+          {
+            site {
+              siteMetadata {
+                siteUrl
+              }
+            }
+            allSitePage {
+              nodes {
+                path
+              }
+            }
+            allStrapiService {
+              nodes {
+                slug
+                updatedAt
+              }
+            }
+            allStrapiArticle {
+              nodes {
+                slug
+                updatedAt
+              }
+            }
+            allStrapiPersonal {
+              nodes {
+                slug
+                updatedAt
+              }
+            }
+            allStrapiPromo {
+              nodes {
+                slug
+                updatedAt
+              }
+            }
+            allStrapiCategory {
+              nodes {
+                slug
+                updatedAt
+              }
+            }
+          }
+        `,
+        resolvePages: ({
+          allSitePage: { nodes: allPages },
+          allStrapiService,
+          allStrapiArticle,
+          allStrapiPersonal,
+          allStrapiPromo,
+          allStrapiCategory,
+        }) => {
+          const modMap = new Map();
+          (allStrapiService?.nodes || []).forEach((n) =>
+            modMap.set(`/services/${n.slug}/`, n.updatedAt)
+          );
+          (allStrapiArticle?.nodes || []).forEach((n) =>
+            modMap.set(`/blog/${n.slug}/`, n.updatedAt)
+          );
+          (allStrapiPersonal?.nodes || []).forEach((n) =>
+            modMap.set(`/about/${n.slug}/`, n.updatedAt)
+          );
+          (allStrapiPromo?.nodes || []).forEach((n) =>
+            modMap.set(`/promo/${n.slug}/`, n.updatedAt)
+          );
+          (allStrapiCategory?.nodes || []).forEach((n) =>
+            modMap.set(`/category/${n.slug}/`, n.updatedAt)
+          );
+          return allPages.map((page) => ({
+            ...page,
+            lastmod: modMap.get(page.path) || null,
+          }));
+        },
+        serialize: ({ path, lastmod }) => ({
+          url: path,
+          ...(lastmod && { lastmod }),
+        }),
       },
     },
     {
@@ -367,24 +444,15 @@ module.exports = {
           { userAgent: "*", allow: "/" },
           { userAgent: "GPTBot", allow: "/" },
           { userAgent: "OAI-SearchBot", allow: "/" },
+          { userAgent: "ChatGPT-User", allow: "/" },
           { userAgent: "ClaudeBot", allow: "/" },
           { userAgent: "PerplexityBot", allow: "/" },
-        ],
-      },
-    },
-    {
-      resolve: "gatsby-plugin-htaccess",
-      options: {
-        https: true,
-        www: true,
-
-        host: `www.${process.env.SITE}`, // if 'www' is set to 'false', be sure to also remove it here!
-        redirect: [
-          "RewriteRule ^not-existing-url/?$ /existing-url [R=301,L,NE]",
-          {
-            from: "gorchakova-clinic.ru",
-            to: process.env.SITE,
-          },
+          { userAgent: "Google-Extended", allow: "/" },
+          { userAgent: "GoogleOther", allow: "/" },
+          { userAgent: "Applebot-Extended", allow: "/" },
+          { userAgent: "Amazonbot", allow: "/" },
+          { userAgent: "FacebookBot", allow: "/" },
+          { userAgent: "Bytespider", disallow: "/" },
         ],
       },
     },

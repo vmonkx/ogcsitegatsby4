@@ -18,6 +18,7 @@ function CategoryPageTemplate({ pageContext, data }) {
         <Container>
           <NavigationBack to="/services" title="услугам" />
           <HeaderSection
+            as="h1"
             title={data.strapiCategory.name}
             descr={data.strapiCategory.description}
           />
@@ -97,6 +98,14 @@ export const query = graphql`
 `;
 
 export const Head = ({ location, params, data, pageContext }) => {
+  const siteUrl = (
+    data.site?.siteMetadata?.url || "https://www.ogcclinic.ru"
+  ).replace(/\/$/, "");
+  const normalizedPath = location.pathname.endsWith("/")
+    ? location.pathname
+    : `${location.pathname}/`;
+  const pageUrl = `${siteUrl}${normalizedPath}`;
+
   const breadCrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -104,25 +113,51 @@ export const Head = ({ location, params, data, pageContext }) => {
       {
         "@type": "ListItem",
         position: 1,
-        item: {
-          "@id": `${data.site.siteMetadata?.url}/services`,
-          name: "Услуги клиники",
-        },
+        name: "Главная",
+        item: `${siteUrl}/`,
       },
       {
         "@type": "ListItem",
         position: 2,
-        item: {
-          "@id": `${data.site.siteMetadata?.url}${location.pathname}`,
-          name: `${data.strapiCategory.name}`,
-        },
+        name: "Услуги клиники",
+        item: `${siteUrl}/services/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: `${data.strapiCategory.name}`,
+        item: pageUrl,
       },
     ],
   };
 
+  const collectionSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": `${pageUrl}#collection`,
+    name: data.strapiCategory.name,
+    description:
+      data.strapiCategory.seo?.description || data.strapiCategory.description,
+    url: pageUrl,
+    isPartOf: {
+      "@id": `${siteUrl}/#website`,
+    },
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: (data.strapiCategory.services || []).map(
+        (service, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: service.name,
+          url: `${siteUrl}/services/${service.slug}/`,
+        })
+      ),
+    },
+  };
+
   return (
     <Seo
-      title={data.strapiCategory.seo?.title}
+      title={data.strapiCategory.seo?.title || data.strapiCategory.name}
       description={data.strapiCategory.seo?.description}
       meta={data.strapiCategory.seo?.meta}
       cover={
@@ -130,7 +165,8 @@ export const Head = ({ location, params, data, pageContext }) => {
           ?.src
       }
       breadCrumbSchema={breadCrumbSchema}
-      pathname={location.pathname}
+      customSchema={collectionSchema}
+      pathname={normalizedPath}
     />
   );
 };

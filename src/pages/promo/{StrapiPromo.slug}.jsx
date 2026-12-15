@@ -84,6 +84,14 @@ export const query = graphql`
 export const Head = ({ location, params, data, pageContext }) => {
   if (!data?.strapiPromo) return null;
 
+  const siteUrl = (
+    data.site?.siteMetadata?.url || "https://www.ogcclinic.ru"
+  ).replace(/\/$/, "");
+  const normalizedPath = location.pathname.endsWith("/")
+    ? location.pathname
+    : `${location.pathname}/`;
+  const pageUrl = `${siteUrl}${normalizedPath}`;
+
   const breadCrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -91,18 +99,20 @@ export const Head = ({ location, params, data, pageContext }) => {
       {
         "@type": "ListItem",
         position: 1,
-        item: {
-          "@id": `${data.site?.siteMetadata?.url || ""}/promo`,
-          name: "Все акции клиники",
-        },
+        name: "Главная",
+        item: `${siteUrl}/`,
       },
       {
         "@type": "ListItem",
         position: 2,
-        item: {
-          "@id": `${data.site?.siteMetadata?.url || ""}${location.pathname}`,
-          name: `${data.strapiPromo.name || ""}`,
-        },
+        name: "Все акции клиники",
+        item: `${siteUrl}/promo/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: `${data.strapiPromo.name || ""}`,
+        item: pageUrl,
       },
     ],
   };
@@ -111,14 +121,14 @@ export const Head = ({ location, params, data, pageContext }) => {
 
   return (
     <Seo
-      title={data.strapiPromo.seo?.title}
+      title={data.strapiPromo.seo?.title || data.strapiPromo.name}
       description={data.strapiPromo.seo?.description}
       cover={
         data.strapiPromo.seo?.shareImage?.localFile?.childImageSharp?.resize
           ?.src
       }
       breadCrumbSchema={breadCrumbSchema}
-      pathname={location.pathname}
+      pathname={normalizedPath}
       meta={meta}
     />
   );

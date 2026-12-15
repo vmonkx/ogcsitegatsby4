@@ -16,6 +16,7 @@ import ServiceResults from "../../components/ServiceResults";
 import NavigationBack from "../../components/NavigationBack";
 import Seo from "../../components/Seo";
 import { HeaderSectionStyled } from "../../components/Styled/HeaderStyled";
+import { isCategoryHidden } from "../../utils/hiddenCategories";
 
 function ServicePageTemplate({ location, pageContext, data }) {
   const {
@@ -33,8 +34,16 @@ function ServicePageTemplate({ location, pageContext, data }) {
       <SectionMain>
         <Container>
           <NavigationBack
-            to={`/category/${category.slug}`}
-            title={category.name}
+            to={
+              category && !isCategoryHidden(category.documentId)
+                ? `/category/${category.slug}`
+                : `/services`
+            }
+            title={
+              category && !isCategoryHidden(category.documentId)
+                ? category.name
+                : "услугам"
+            }
           />
           <HeaderService title={name} />
           <ContentService content={data.strapiService}></ContentService>
@@ -219,6 +228,7 @@ export const query = graphql`
         }
       }
       category {
+        documentId
         name
         slug
       }
@@ -234,39 +244,124 @@ export const query = graphql`
 
 export const Head = ({ location, params, data, pageContext }) => {
   const { strapiService } = data;
+  const siteUrl = (
+    data.site?.siteMetadata?.url || "https://www.ogcclinic.ru"
+  ).replace(/\/$/, "");
+  const normalizedPath = location.pathname.endsWith("/")
+    ? location.pathname
+    : `${location.pathname}/`;
+  const pageUrl = `${siteUrl}${normalizedPath}`;
+  const visibleCategory =
+    strapiService.category && !isCategoryHidden(strapiService.category.documentId)
+      ? strapiService.category
+      : null;
+
+  const breadcrumbItems = [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Главная",
+      item: `${siteUrl}/`,
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: "Услуги клиники",
+      item: `${siteUrl}/services/`,
+    },
+  ];
+  if (visibleCategory) {
+    breadcrumbItems.push({
+      "@type": "ListItem",
+      position: 3,
+      name: visibleCategory.name,
+      item: `${siteUrl}/category/${visibleCategory.slug}/`,
+    });
+  }
+  breadcrumbItems.push({
+    "@type": "ListItem",
+    position: breadcrumbItems.length + 1,
+    name: `${strapiService.name}`,
+    item: pageUrl,
+  });
+
   const breadCrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        item: {
-          "@id": `${data.site.siteMetadata?.url}/services`,
-          name: "Услуги клиники",
-        },
+    itemListElement: breadcrumbItems,
+  };
+
+  // Collect valid non-zero offers for MedicalProcedure/Service schema
+  const validOffers = (strapiService.prices || []).flatMap((priceGroup) =>
+    (priceGroup.priceItem || []).reduce((acc, item) => {
+      const cleaned = item?.price
+        ? String(item.price).replace(/\s+/g, "").replace(",", ".")
+        : "";
+      const num = parseFloat(cleaned);
+      if (Number.isFinite(num) && num > 0) {
+        acc.push({
+          "@type": "Offer",
+          name: item.name
+            ? `${strapiService.name} — ${item.name}`
+            : `${strapiService.name} — ${priceGroup.title || ""}`.trim(),
+          ...(item.code && { sku: item.code }),
+          price: String(Math.round(num)),
+          priceCurrency: "RUB",
+          availability: "https://schema.org/InStock",
+          url: pageUrl,
+        });
+      }
+      return acc;
+    }, [])
+  );
+
+  const numericPrices = validOffers.map((o) => Number(o.price));
+  const coverSrc =
+    strapiService.seo?.shareImage?.localFile?.childImageSharp?.resize?.src;
+  const serviceImageUrl = coverSrc
+    ? coverSrc.startsWith("http")
+      ? coverSrc
+      : `${siteUrl}${coverSrc}`
+    : undefined;
+
+  const serviceSchema = {
+    "@context": "https://schema.org",
+    "@type": ["MedicalProcedure", "Service"],
+    "@id": `${pageUrl}#service`,
+    name: strapiService.name,
+    description: strapiService.seo?.description || strapiService.name,
+    url: pageUrl,
+    ...(serviceImageUrl && { image: serviceImageUrl }),
+    ...(visibleCategory && { serviceType: visibleCategory.name }),
+    provider: {
+      "@id": `${siteUrl}/#organization`,
+    },
+    areaServed: {
+      "@type": "City",
+      name: "Казань",
+    },
+    ...(validOffers.length > 0 && {
+      offers: {
+        "@type": "AggregateOffer",
+        priceCurrency: "RUB",
+        lowPrice: String(Math.min(...numericPrices)),
+        highPrice: String(Math.max(...numericPrices)),
+        offerCount: validOffers.length,
+        availability: "https://schema.org/InStock",
+        offers: validOffers,
       },
-      {
-        "@type": "ListItem",
-        position: 2,
-        item: {
-          "@id": `${data.site.siteMetadata?.url}${location.pathname}`,
-          name: `${strapiService.name}`,
-        },
-      },
-    ],
+    }),
   };
 
   return (
     <Seo
-      title={strapiService.seo?.title}
+      title={strapiService.seo?.title || strapiService.name}
       description={strapiService.seo?.description}
-      pathname={location.pathname}
+      pathname={normalizedPath}
       meta={strapiService.seo?.meta}
-      cover={
-        strapiService.seo?.shareImage?.localFile?.childImageSharp?.resize?.src
-      }
+      cover={coverSrc}
       breadCrumbSchema={breadCrumbSchema}
+      customSchema={serviceSchema}
     />
   );
 };

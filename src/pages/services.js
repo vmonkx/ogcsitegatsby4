@@ -11,9 +11,12 @@ import { SectionMain } from "../components/Styled/Section";
 import NavigationBack from "../components/NavigationBack";
 import Seo from "../components/Seo";
 import { getImage } from "gatsby-plugin-image";
+import { isCategoryHidden } from "../utils/hiddenCategories";
 
 function ServicesPage({ data: { allStrapiCategory }, pathname }) {
-  const categories = allStrapiCategory.edges;
+  const categories = allStrapiCategory.edges.filter(
+    ({ node }) => !isCategoryHidden(node.documentId)
+  );
 
   return (
     <Layout>
@@ -45,6 +48,7 @@ export const query = graphql`{
     edges {
       node {
         id
+        documentId
         name
         slug
         cover {
