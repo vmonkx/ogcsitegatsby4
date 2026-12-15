@@ -12,6 +12,7 @@ import QuickOrder from "../../components/QuickOrder";
 import ServiceVideoSection from "../../components/ServiceVideoSection";
 import ServicePrice from "../../components/ServicePrice";
 import ServiceResults from "../../components/ServiceResults";
+import ServiceSpecialists from "../../components/ServiceSpecialists";
 
 import NavigationBack from "../../components/NavigationBack";
 import Seo from "../../components/Seo";
@@ -22,12 +23,31 @@ function ServicePageTemplate({ location, pageContext, data }) {
   const {
     category,
     name,
+    slug,
     advancedContent,
     compareSection,
     resultSection,
     video,
     prices,
   } = data.strapiService;
+
+  const allPersonal = data.allStrapiPersonal?.nodes || [];
+  const assignedSpecialists = allPersonal
+    .filter((doc) => (doc.services || []).some((s) => s?.slug === slug))
+    .sort((a, b) => {
+      const aChief = a.slug === "gorchakova-olga-aleksandrovna" ? -1 : 0;
+      const bChief = b.slug === "gorchakova-olga-aleksandrovna" ? -1 : 0;
+      return aChief - bChief;
+    });
+  const chiefDoctor = allPersonal.find(
+    (doc) => doc.slug === "gorchakova-olga-aleksandrovna"
+  );
+  const displayedSpecialists =
+    assignedSpecialists.length > 0
+      ? assignedSpecialists
+      : chiefDoctor
+        ? [chiefDoctor]
+        : allPersonal.slice(0, 1);
 
   return (
     <Layout>
@@ -72,6 +92,11 @@ function ServicePageTemplate({ location, pageContext, data }) {
             />
           ))}
           {prices && <ServicePrice content={prices} />}
+          <ServiceSpecialists
+            serviceName={name}
+            specialists={displayedSpecialists}
+            isFallback={assignedSpecialists.length === 0}
+          />
           <QuickOrder textMessage={`Хочу записаться на процедуру "${name}"`} />
         </Container>
       </SectionMain>
@@ -231,6 +256,46 @@ export const query = graphql`
         documentId
         name
         slug
+      }
+    }
+
+    allStrapiPersonal(sort: { strapi_id: ASC }) {
+      nodes {
+        id
+        name
+        slug
+        specialty
+        miniature {
+          localFile {
+            childImageSharp {
+              gatsbyImageData(
+                layout: CONSTRAINED
+                placeholder: BLURRED
+                width: 144
+                height: 144
+                transformOptions: { fit: COVER, cropFocus: NORTH }
+                formats: [AUTO, WEBP, AVIF]
+              )
+            }
+          }
+        }
+        cover {
+          localFile {
+            childImageSharp {
+              gatsbyImageData(
+                layout: CONSTRAINED
+                placeholder: BLURRED
+                width: 144
+                height: 144
+                transformOptions: { fit: COVER, cropFocus: NORTH }
+                formats: [AUTO, WEBP, AVIF]
+              )
+            }
+          }
+        }
+        services {
+          slug
+        }
       }
     }
 

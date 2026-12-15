@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "gatsby";
 import styled, { keyframes } from "styled-components";
 import { GatsbyImage, getImage, getSrc } from "gatsby-plugin-image";
 import Container from "./Container";
@@ -142,19 +143,86 @@ const DescrArticle = styled.p`
   }
 `;
 
+const BylineBar = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin: 2rem 0 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(114, 108, 134, 0.12);
+
+  @media ${(props) => props.theme.media.medium} {
+    flex-direction: row;
+    align-items: center;
+    margin: 2.25rem 0 2.25rem;
+  }
+`;
+
+const MetaDatesCol = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+
+  @media ${(props) => props.theme.media.medium} {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .date-primary {
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: ${(props) => props.theme.primaryColor.color400};
+  }
+
+  .date-updated {
+    font-size: 0.78rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: ${(props) => props.theme.primaryColor.color300};
+  }
+`;
+
+const AuthorLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 1.1rem;
+  text-decoration: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 140ms ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover .author-name {
+      color: ${(props) => props.theme.secondary};
+    }
+  }
+
+  &:active {
+    opacity: 0.75;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${(props) => props.theme.secondary};
+    outline-offset: 4px;
+    border-radius: 12px;
+  }
+`;
+
 const AuthorWrapper = styled.div`
   display: flex;
   align-items: center;
-  gap: 1.2rem;
-  margin: 2.5rem 0;
-
-  @media ${(props) => props.theme.media.large} {
-    margin: 3.5rem 0;
-  }
+  gap: 1.1rem;
+  min-width: 0;
 
   .author-image {
-    width: 64px;
-    height: 64px;
+    width: 56px;
+    height: 56px;
     flex-shrink: 0;
 
     .gatsby-image-wrapper {
@@ -168,56 +236,122 @@ const AuthorWrapper = styled.div`
   .author-title {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 0.15rem;
+    min-width: 0;
 
     .author-name {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-weight: 700;
+      line-height: 1.25;
       margin: 0;
+      color: ${(props) => props.theme.primaryColor.color600};
+      transition: color 160ms ease;
     }
 
     .author-spec {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
+      line-height: 1.35;
       color: ${(props) => props.theme.secondary};
       margin: 0;
     }
 
     @media ${(props) => props.theme.media.medium} {
       .author-name {
-        font-size: 1.3rem;
+        font-size: 1.15rem;
       }
 
       .author-spec {
-        font-size: 1rem;
+        font-size: 0.95rem;
       }
     }
   }
 `;
 
+const RU_MONTHS = [
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
+  "мая",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря",
+];
+
+function formatRuDate(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${d.getUTCDate()} ${RU_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
 function ArticleBlog({ article }) {
   const imageData = getImage(article.image?.localFile);
   const isPortrait = imageData ? imageData.height > imageData.width : false;
   const bgUrl = getSrc(article.image?.localFile) || article.image?.url;
+  const publishedLabel = formatRuDate(article.publishedAt);
+  const updatedLabel = formatRuDate(article.updatedAt);
+  const showUpdated =
+    updatedLabel && publishedLabel && updatedLabel !== publishedLabel;
+  const authorSlug = article.personal?.slug;
+  const authorAvatar = getImage(article.personal?.miniature?.localFile);
+
+  const authorInner = (
+    <>
+      {authorAvatar && (
+        <div className="author-image">
+          <GatsbyImage
+            image={authorAvatar}
+            alt={`Автор статьи ${article.personal.name}`}
+          />
+        </div>
+      )}
+      <div className="author-title">
+        <p className="author-name">{article.personal.name}</p>
+        <p className="author-spec">{article.personal.specialty}</p>
+      </div>
+    </>
+  );
 
   return (
     <SectionMain>
       <Container>
         <NavigationBack to={`/blog/`} title="блог" />
-        <Wrapper>
+        <Wrapper as="article">
           <HeaderArticle>{article.title}</HeaderArticle>
           <DescrArticle>{article.description}</DescrArticle>
-          <AuthorWrapper>
-            <div className="author-image">
-              <GatsbyImage
-                image={getImage(article.personal.miniature.localFile)}
-                alt={`Автор статьи ${article.personal.name}`}
-              />
-            </div>
-            <div className="author-title">
-              <p className="author-name">{article.personal.name}</p>
-              <p className="author-spec">{article.personal.specialty}</p>
-            </div>
-          </AuthorWrapper>
+          {(article.personal || publishedLabel) && (
+            <BylineBar>
+              {article.personal && (
+                <AuthorWrapper>
+                  {authorSlug ? (
+                    <AuthorLink to={`/about/${authorSlug}/`} rel="author">
+                      {authorInner}
+                    </AuthorLink>
+                  ) : (
+                    authorInner
+                  )}
+                </AuthorWrapper>
+              )}
+              {publishedLabel && (
+                <MetaDatesCol>
+                  <time className="date-primary" dateTime={article.publishedAt}>
+                    {publishedLabel}
+                  </time>
+                  {showUpdated && (
+                    <span className="date-updated">
+                      Обновлено{" "}
+                      <time dateTime={article.updatedAt}>{updatedLabel}</time>
+                    </span>
+                  )}
+                </MetaDatesCol>
+              )}
+            </BylineBar>
+          )}
           {imageData && (
             <BannerWrapper $isPortrait={isPortrait}>
               {isPortrait && bgUrl && <BlurredBackground $src={bgUrl} />}

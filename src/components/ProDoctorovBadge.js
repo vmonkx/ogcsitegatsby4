@@ -152,6 +152,8 @@ function ProDoctorovBadge() {
         ) : (
           <WidgetImg
             src={PRODOCTOROV_IMG_URL}
+            width="142"
+            height="36"
             title={PRODOCTOROV_TITLE}
             alt={PRODOCTOROV_TITLE}
             loading="lazy"

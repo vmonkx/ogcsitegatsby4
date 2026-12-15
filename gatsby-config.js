@@ -161,8 +161,9 @@ module.exports = {
     themeColor: "#e30277",
     telephone: process.env.GATSBY_PHONE,
     siteUrl: process.env.SITE_URL,
-    yandexVerf: process.env.YANDEX_VERF,
-    facebookVerf: process.env.FB_VERF,
+    yandexVerf: process.env.YANDEX_VERF || "",
+    facebookVerf: process.env.FB_VERF || "",
+    bingVerf: process.env.BING_VERF || "",
   },
   plugins: [
     "gatsby-plugin-styled-components",

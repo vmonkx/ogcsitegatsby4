@@ -150,15 +150,23 @@ function WidgetChat() {
         transition={{
           duration: 3,
           ease: "easeInOut",
-          times: [0, 0.2, 0.5, 0.8, 1],
-          loop: Infinity,
+          times: [0, 0.5, 1],
+          repeat: Infinity,
           repeatDelay: 1,
         }}
-        title="Напишите нам мы онлайн"
-        aria-label="Напишите нам мы онлайн"
+        title="Напишите нам — мы онлайн"
+        aria-label="Напишите нам — мы онлайн"
+        aria-expanded={showLinks}
         role="button"
+        tabIndex={0}
         className="widget-btn"
         onClick={toggleShow}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleShow();
+          }
+        }}
       >
         {showLinks ? (
           <MdClose className="widget-icon" />
@@ -196,7 +204,7 @@ function WidgetChat() {
               role="button"
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.8 }}
-              href="https://t.me/OGCclinic"
+              href="https://t.me/ogcclinic"
               rel="nofollow noopener noreferrer"
               target="_blank"
             >

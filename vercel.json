@@ -108,7 +108,16 @@
       ]
     },
     {
-      "source": "/(robots\\.txt|llms\\.txt|llms-full\\.txt|sitemap-index\\.xml|sitemap-0\\.xml)",
+      "source": "/(robots\\.txt|llms\\.txt|llms-full\\.txt|sitemap-index\\.xml|sitemap-0\\.xml|8f3c9a2e4b7d1f6a5c0e8d2b4a7f9c1e\\.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/\\.well-known/indexnow-key\\.txt",
       "headers": [
         {
           "key": "Cache-Control",

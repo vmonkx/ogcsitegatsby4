@@ -30,6 +30,7 @@ const Seo = ({
       telephone,
       yandexVerf,
       facebookVerf,
+      bingVerf,
       themeColor,
     },
     strapi: { siteName, defaultSeo },
@@ -72,6 +73,7 @@ const Seo = ({
     themeColor,
     facebookVerf,
     yandexVerf,
+    bingVerf,
     telephone: telephone || formattedPhone,
   };
 
@@ -158,6 +160,12 @@ const Seo = ({
         opens: "09:00",
         closes: "21:00",
       },
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Sunday"],
+        opens: "09:00",
+        closes: "19:00",
+      },
     ],
     sameAs: [
       "https://t.me/ogcclinic",
@@ -207,8 +215,13 @@ const Seo = ({
       <meta name="twitter:image" content={seo.cover} />
       <meta name="twitter:creator" content="@ogcclinic" />
       <meta name="msapplication-TileImage" content={seo.cover} />
-      <meta name="yandex-verification" content={seo.yandexVerf} />
-      <meta name="facebook-domain-verification" content={seo.facebookVerf} />
+      {seo.yandexVerf && (
+        <meta name="yandex-verification" content={seo.yandexVerf} />
+      )}
+      {seo.facebookVerf && (
+        <meta name="facebook-domain-verification" content={seo.facebookVerf} />
+      )}
+      {seo.bingVerf && <meta name="msvalidate.01" content={seo.bingVerf} />}
 
       <script type="application/ld+json">{JSON.stringify(schemaOrg)}</script>
       {breadCrumbSchema && (

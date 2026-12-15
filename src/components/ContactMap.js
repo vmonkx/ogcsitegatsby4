@@ -8,7 +8,7 @@ import styled from "styled-components";
 const Wrapper = styled.div`
   width: 100%;
   display: flex;
-  min-height: 450px;
+  min-height: 480px;
 `;
 
 function ContactMap() {
@@ -26,7 +26,7 @@ function ContactMap() {
     <Wrapper>
       <YMaps>
         <Map
-          style={{ width: "100%", height: "450px" }}
+          style={{ width: "100%", height: "480px" }}
           defaultState={{ center: [55.801175, 49.173891], zoom: 16 }}
         >
           <Placemark

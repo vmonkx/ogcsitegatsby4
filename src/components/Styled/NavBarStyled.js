@@ -203,10 +203,23 @@ const NavButton = styled.button`
 
 const NavToggleButton = styled.button`
   cursor: pointer;
-  
-  margin-right: 1rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  margin-right: 0.5rem;
   outline: none;
   background-color: transparent;
+
+  &:focus-visible {
+    outline: 2px solid ${(props) => props.theme.secondary};
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
 
   .bar {
     width: 25px;

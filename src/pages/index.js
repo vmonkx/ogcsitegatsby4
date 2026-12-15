@@ -10,8 +10,8 @@ import MainAdvantages from "../components/MainAdvantages";
 import BackgroundHero from "../components/BackgroundHero";
 
 import Seo from "../components/Seo";
-import { getImage } from "gatsby-plugin-image";
-import LazyComponent from "../components/LazyComponent";
+import { getImage, getSrc } from "gatsby-plugin-image";
+import InstagramSection from "../components/InstagramSection";
 
 const IndexPage = ({ data: { strapiMainPage } }) => {
   const { hero, MainAdvantage } = strapiMainPage;
@@ -27,7 +27,7 @@ const IndexPage = ({ data: { strapiMainPage } }) => {
       <FeaturedServices />
       <FeaturedPromo />
       <LastNews />
-      <LazyComponent />
+      <InstagramSection />
     </Layout>
   );
 };
@@ -47,7 +47,9 @@ export const query = graphql`
           localFile {
             childImageSharp {
               gatsbyImageData(
-                quality: 90
+                width: 1920
+                breakpoints: [640, 1080, 1440, 1920]
+                quality: 80
                 placeholder: BLURRED
                 formats: [AUTO, WEBP, AVIF]
               )
@@ -93,8 +95,9 @@ export const query = graphql`
   }
 `;
 
-export const Head = () => {
+export const Head = ({ data }) => {
   const baseUrl = "https://www.ogcclinic.ru";
+  const heroSrc = getSrc(data?.strapiMainPage?.hero?.cover?.localFile);
   const websiteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -107,5 +110,16 @@ export const Head = () => {
     },
   };
 
-  return <Seo pathname="/" customSchema={websiteSchema} />;
+  return (
+    <Seo pathname="/" customSchema={websiteSchema}>
+      {heroSrc && (
+        <link
+          rel="preload"
+          as="image"
+          href={heroSrc}
+          fetchPriority="high"
+        />
+      )}
+    </Seo>
+  );
 };

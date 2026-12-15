@@ -15,6 +15,7 @@ export const useSiteMetaData = () => {
           telephone
           yandexVerf
           facebookVerf
+          bingVerf
         }
       }
       strapiGlobal {

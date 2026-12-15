@@ -377,7 +377,7 @@ ${specialistsShortText}
 - Телефон: +7 (843) 206-07-07
 - Email: info@gorchakova-clinic.ru
 - Адрес: 420061, Россия, Республика Татарстан, г. Казань, ул. Николая Ершова, д. 57г, пом. 1000
-- Режим работы: Понедельник – Суббота с 09:00 до 21:00, воскресенье — выходной
+- Режим работы: Понедельник – Суббота с 09:00 до 21:00, Воскресенье с 09:00 до 19:00
 - Социальные сети и профили: Telegram (https://t.me/ogcclinic), ВКонтакте (https://vk.com/ogcclinic), YouTube (https://www.youtube.com/channel/UCImB6JGxRVEkkBW1WhzOVUw), ПроДокторов (https://prodoctorov.ru/kazan/lpu/117014-klinika-doktora-gorchakovoy/), Яндекс Карты (https://yandex.ru/profile/1393521901), 2ГИС (https://2gis.ru/kazan/firm/70000001017617277)
 `;
 
@@ -441,7 +441,7 @@ ${specialistsFullText}
 - Координаты: 55.801212, 49.174007
 - Телефон: +7 (843) 206-07-07
 - Email: info@gorchakova-clinic.ru
-- Режим работы: Пн–Сб 09:00–21:00, Вс — выходной
+- Режим работы: Пн–Сб 09:00–21:00, Вс 09:00–19:00
 - Веб-сайт: ${siteUrl}/
 - Профили: https://t.me/ogcclinic | https://vk.com/ogcclinic | https://www.youtube.com/channel/UCImB6JGxRVEkkBW1WhzOVUw | https://prodoctorov.ru/kazan/lpu/117014-klinika-doktora-gorchakovoy/ | https://yandex.ru/profile/1393521901 | https://2gis.ru/kazan/firm/70000001017617277
 `;
@@ -461,6 +461,73 @@ ${specialistsFullText}
         robotsPath,
         `${robotsTxt.trimEnd()}\nContent-Signal: ai-train=yes, search=yes, ai-retrieval=yes\n`
       );
+    }
+  }
+
+  // Ping IndexNow (Bing + Yandex) automatically on production Vercel deploys
+  const indexNowKey =
+    process.env.INDEXNOW_KEY || "8f3c9a2e4b7d1f6a5c0e8d2b4a7f9c1e";
+  const shouldPingIndexNow =
+    (process.env.VERCEL_ENV === "production" ||
+      process.env.INDEXNOW_PING === "true") &&
+    siteUrl.startsWith("https://") &&
+    !siteUrl.includes("localhost");
+
+  if (shouldPingIndexNow) {
+    try {
+      const sitemapPath = path.join(__dirname, "public", "sitemap-0.xml");
+      let urlList = [`${siteUrl}/`, `${siteUrl}/services/`, `${siteUrl}/price/`, `${siteUrl}/about/`];
+      if (fs.existsSync(sitemapPath)) {
+        const xml = fs.readFileSync(sitemapPath, "utf8");
+        const matches = [...xml.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)].map(
+          (m) => m[1]
+        );
+        if (matches.length > 0) {
+          urlList = matches;
+        }
+      }
+      const host = new URL(siteUrl).hostname;
+      const payload = JSON.stringify({
+        host,
+        key: indexNowKey,
+        keyLocation: `${siteUrl}/${indexNowKey}.txt`,
+        urlList,
+      });
+
+      const https = require("https");
+      await new Promise((resolve) => {
+        const req = https.request(
+          "https://api.indexnow.org/indexnow",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Content-Length": Buffer.byteLength(payload),
+            },
+            timeout: 8000,
+          },
+          (res) => {
+            res.resume();
+            console.log(
+              `✅ IndexNow pinged (${urlList.length} URLs) -> HTTP ${res.statusCode}`
+            );
+            resolve();
+          }
+        );
+        req.on("timeout", () => {
+          req.destroy();
+          console.warn("⚠️ IndexNow ping timed out (build unaffected)");
+          resolve();
+        });
+        req.on("error", (err) => {
+          console.warn(`⚠️ IndexNow ping skipped: ${err.message}`);
+          resolve();
+        });
+        req.write(payload);
+        req.end();
+      });
+    } catch (err) {
+      console.warn(`⚠️ IndexNow ping error: ${err.message}`);
     }
   }
 
