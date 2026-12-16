@@ -286,10 +286,22 @@ exports.onPostBuild = async ({ graphql }) => {
       allStrapiPersonal(sort: { strapi_id: ASC }) {
         edges {
           node {
+            id
             name
             slug
             specialty
+            description
             diploma
+            internship
+            cover {
+              url
+            }
+            miniature {
+              url
+            }
+            services {
+              name
+            }
           }
         }
       }
@@ -450,6 +462,124 @@ ${specialistsFullText}
   fs.writeFileSync(
     path.join(__dirname, "public", "llms-full.txt"),
     llmsFullContent
+  );
+
+  // Generate Yandex Webmaster Doctors YML feed (/yandex-doctors.xml)
+  const escapeXml = (str) =>
+    String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+
+  const now = new Date();
+  const ymlDate = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")} ${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`;
+
+  const physicians = specialists.filter((doc) =>
+    /врач/i.test(doc.specialty || "")
+  );
+
+  const ymlOffers = physicians
+    .map((doc, idx) => {
+      const nameParts = String(doc.name || "")
+        .trim()
+        .split(/\s+/);
+      const [lastName = "", firstName = "", patronymic = ""] = nameParts;
+      const specClean = cleanText(doc.specialty, 140).replace(/\.+$/, "");
+      const setIds = [];
+      if (/косметолог/i.test(specClean)) setIds.push("cosmetolog");
+      if (/дерматовенеролог|дерматолог/i.test(specClean))
+        setIds.push("dermatovenerolog");
+      if (setIds.length === 0) setIds.push("cosmetolog");
+
+      const rawPic = doc.cover?.url || doc.miniature?.url || "";
+      const picUrl = rawPic
+        ? rawPic.startsWith("http")
+          ? rawPic
+          : `${siteUrl}${rawPic}`
+        : `${siteUrl}/ogc-logo.png`;
+
+      const serviceNames = (doc.services || [])
+        .map((s) => s?.name)
+        .filter(Boolean)
+        .slice(0, 8)
+        .join(", ");
+      const fullDescr = [
+        cleanText(doc.description, 320),
+        serviceNames ? `Процедуры: ${serviceNames}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      const params = [
+        lastName && `<param name="Фамилия">${escapeXml(lastName)}</param>`,
+        firstName && `<param name="Имя">${escapeXml(firstName)}</param>`,
+        patronymic && `<param name="Отчество">${escapeXml(patronymic)}</param>`,
+        `<param name="Специализация">${escapeXml(specClean)}</param>`,
+        `<param name="Город">Казань</param>`,
+        `<param name="Название клиники">Клиника доктора Горчаковой — OGC clinic</param>`,
+        `<param name="Адрес клиники">г. Казань, ул. Николая Ершова, 57г</param>`,
+        `<param name="Телефон клиники">+7 (843) 206-07-07</param>`,
+        `<param name="Координаты клиники">55.801212, 49.174007</param>`,
+        `<param name="Взрослый врач">true</param>`,
+        `<param name="Первичный прием">true</param>`,
+        doc.diploma &&
+          `<param name="Образование">${escapeXml(cleanText(doc.diploma, 220))}</param>`,
+        doc.internship &&
+          `<param name="Интернатура">${escapeXml(cleanText(doc.internship, 220))}</param>`,
+      ]
+        .filter(Boolean)
+        .map((p) => `        ${p}`)
+        .join("\n");
+
+      return `      <offer id="doc-${idx + 1}" available="true">
+        <name>${escapeXml(doc.name)}</name>
+        <url>${escapeXml(`${siteUrl}/about/${doc.slug}/`)}</url>
+        <currencyId>RUR</currencyId>
+        <categoryId>1</categoryId>
+        <set-ids>${setIds.join(",")}</set-ids>
+        <picture>${escapeXml(picUrl)}</picture>
+        <description>${escapeXml(fullDescr || specClean)}</description>
+${params}
+      </offer>`;
+    })
+    .join("\n");
+
+  const ymlDoctorsContent = `<?xml version="1.0" encoding="UTF-8"?>
+<yml_catalog date="${ymlDate}">
+  <shop>
+    <name>Клиника доктора Горчаковой — OGC clinic</name>
+    <company>ООО «Здоровье красоты»</company>
+    <url>${escapeXml(`${siteUrl}/`)}</url>
+    <email>info@gorchakova-clinic.ru</email>
+    <picture>${escapeXml(`${siteUrl}/ogc-logo.png`)}</picture>
+    <currencies>
+      <currency id="RUR" rate="1"/>
+    </currencies>
+    <categories>
+      <category id="1">Врачи</category>
+    </categories>
+    <sets>
+      <set id="cosmetolog">
+        <name>Косметолог</name>
+        <url>${escapeXml(`${siteUrl}/about/`)}</url>
+      </set>
+      <set id="dermatovenerolog">
+        <name>Дерматовенеролог</name>
+        <url>${escapeXml(`${siteUrl}/about/`)}</url>
+      </set>
+    </sets>
+    <offers>
+${ymlOffers}
+    </offers>
+  </shop>
+</yml_catalog>
+`;
+
+  fs.writeFileSync(
+    path.join(__dirname, "public", "yandex-doctors.xml"),
+    ymlDoctorsContent
   );
 
   // Append IETF Content-Signal directive to robots.txt if generated

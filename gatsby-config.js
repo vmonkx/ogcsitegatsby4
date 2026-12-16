@@ -176,7 +176,7 @@ module.exports = {
       resolve: `gatsby-plugin-sitemap`,
       options: {
         output: "/",
-        excludes: ["/test/", "/blog/[0-9]*"],
+        excludes: ["/test/", "/search/", "/blog/[0-9]*"],
         query: `
           {
             site {

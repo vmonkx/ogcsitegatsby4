@@ -18,6 +18,10 @@ import NavigationBack from "../../components/NavigationBack";
 import Seo from "../../components/Seo";
 import { HeaderSectionStyled } from "../../components/Styled/HeaderStyled";
 import { isCategoryHidden } from "../../utils/hiddenCategories";
+import {
+  extractServiceFaqs,
+  buildServiceVideoSchemas,
+} from "../../utils/serviceSchemaHelpers";
 
 function ServicePageTemplate({ location, pageContext, data }) {
   const {
@@ -112,6 +116,8 @@ export const query = graphql`
       id
       name
       slug
+      publishedAt
+      updatedAt
       article {
         id
         subtitle
@@ -389,8 +395,7 @@ export const Head = ({ location, params, data, pageContext }) => {
       : `${siteUrl}${coverSrc}`
     : undefined;
 
-  const serviceSchema = {
-    "@context": "https://schema.org",
+  const serviceNode = {
     "@type": ["MedicalProcedure", "Service"],
     "@id": `${pageUrl}#service`,
     name: strapiService.name,
@@ -417,6 +422,36 @@ export const Head = ({ location, params, data, pageContext }) => {
       },
     }),
   };
+
+  const faqEntities = extractServiceFaqs(
+    strapiService.article,
+    strapiService.name
+  );
+  const videoSchemas = buildServiceVideoSchemas({
+    videos: strapiService.video,
+    serviceName: strapiService.name,
+    serviceDescription: strapiService.seo?.description,
+    pageUrl,
+    siteUrl,
+    uploadDate: strapiService.publishedAt || strapiService.updatedAt,
+  });
+
+  const graphNodes = [serviceNode];
+  if (faqEntities.length >= 2) {
+    graphNodes.push({
+      "@type": "FAQPage",
+      "@id": `${pageUrl}#faq`,
+      mainEntity: faqEntities,
+    });
+  }
+  if (videoSchemas.length > 0) {
+    graphNodes.push(...videoSchemas);
+  }
+
+  const serviceSchema =
+    graphNodes.length === 1
+      ? { "@context": "https://schema.org", ...serviceNode }
+      : { "@context": "https://schema.org", "@graph": graphNodes };
 
   return (
     <Seo

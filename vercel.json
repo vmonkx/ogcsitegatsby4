@@ -108,7 +108,7 @@
       ]
     },
     {
-      "source": "/(robots\\.txt|llms\\.txt|llms-full\\.txt|sitemap-index\\.xml|sitemap-0\\.xml|8f3c9a2e4b7d1f6a5c0e8d2b4a7f9c1e\\.txt)",
+      "source": "/(robots\\.txt|llms\\.txt|llms-full\\.txt|sitemap-index\\.xml|sitemap-0\\.xml|yandex-doctors\\.xml|8f3c9a2e4b7d1f6a5c0e8d2b4a7f9c1e\\.txt)",
       "headers": [
         {
           "key": "Cache-Control",
