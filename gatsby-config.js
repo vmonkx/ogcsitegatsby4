@@ -422,9 +422,9 @@ module.exports = {
               handler: `NetworkFirst`,
             },
             {
-              // Add runtime caching of various other page resources
+              // Add runtime caching of same-origin page resources (avoid hijacking third-party widgets/images)
               urlPattern:
-                /^https?:.*\.(png|jpg|jpeg|webp|svg|gif|tiff|js|woff|woff2|json|css)$/,
+                /^https?:\/\/(www\.)?ogcclinic\.ru\/.*\.(png|jpg|jpeg|webp|avif|svg|gif|tiff|js|woff|woff2|json|css)$/,
               handler: `StaleWhileRevalidate`,
             },
             {

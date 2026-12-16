@@ -63,13 +63,19 @@ const FooterContactsWrap = styled.div`
 
 const FooterPhone = styled.a`
   color: ${(props) => props.theme.white};
-  font-size: 1rem;
+  font-size: 1.5rem;
   font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   text-decoration: none;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
   transition: color 160ms ease, opacity 120ms ease;
+
+  @media ${(props) => props.theme.media.medium} {
+    font-size: clamp(1.2rem, 2vw, 1.5rem);
+  }
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
