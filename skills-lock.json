@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "make-interfaces-feel-better": {
+      "commit": "2a1d3affe5ba207b68e084feef52b3254e9f7485",
+      "computedHash": "59fae6e68350a61031048ec68eb503e790a9ebf39fb5ac9508092b75e22c94f6",
+      "skillPath": "skills/make-interfaces-feel-better/SKILL.md",
+      "source": "jakubkrehel/make-interfaces-feel-better",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

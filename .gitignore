@@ -123,6 +123,10 @@ reports/
 *.audit.*
 GEO-AUDIT*
 SEO-AUDIT*
+geo-audit*/
+seo-audit*/
+geo-track-*/
+seo-geo-*/
 
 # AI Agent & IDE configs
 .agents/

@@ -106,6 +106,29 @@ exports.createSchemaCustomization = ({ actions }) => {
       name: String
       content: String
     }
+
+    type STRAPI_MAIN_PAGE_CLINICINTRO_TEXTNODE implements Node @infer {
+      clinicIntro: String
+    }
+
+    type STRAPI_MAIN_PAGEClinicIntro {
+      data: STRAPI_MAIN_PAGE_CLINICINTRO_TEXTNODE @link(by: "id", from: "data___NODE")
+    }
+
+    type STRAPI_MAIN_PAGE implements Node @infer {
+      clinicIntroTitle: String
+      clinicIntro: STRAPI_MAIN_PAGEClinicIntro
+    }
+
+    type STRAPI__COMPONENT_SERVICE_COMPONENTS_FAQ_ITEM implements Node @infer {
+      id: ID!
+      question: String
+      answer: String
+    }
+
+    type STRAPI_SERVICE implements Node @infer {
+      faq: [STRAPI__COMPONENT_SERVICE_COMPONENTS_FAQ_ITEM] @link(by: "id", from: "faq___NODE")
+    }
   `;
 
   createTypes(typeDefs);

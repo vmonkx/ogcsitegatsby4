@@ -30,20 +30,44 @@ const GENERIC_QUESTIONS = new Set([
 ]);
 
 /**
- * Extracts validated Q&A pairs from Strapi service article blocks.
- * Supports:
- * 1) Top-level article.subtitle ending with "?"
- * 2) Markdown headings (## / ### / ####) ending with "?"
- * 3) Markdown blockquotes (> Question?) used in FAQ sections
+ * Converts HTML headings (h2-h4) and blockquotes produced by CKEditor into
+ * line-delimited Markdown markers so the FAQ extractor handles both HTML and Markdown.
  */
-function extractServiceFaqs(articles = [], serviceName = "") {
+function normalizeHtmlFaqBlocks(raw) {
+  return String(raw || "")
+    .replace(/<h([2-4])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level, inner) => {
+      return `\n${"#".repeat(Number(level))} ${stripMarkdown(inner)}\n`;
+    })
+    .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, (_, inner) => {
+      return `\n> ${stripMarkdown(inner)}\n`;
+    })
+    .replace(/<\/(p|div|li|br)\s*>/gi, "\n");
+}
+
+/**
+ * Extracts validated Q&A pairs from structured Strapi service FAQ items and
+ * falls back to Strapi service article blocks.
+ * Supports:
+ * 1) Structured Strapi service.faq items ({ question, answer })
+ * 2) Top-level article.subtitle ending with "?"
+ * 3) Markdown (## / ### / ####) or HTML (<h2> / <h3> / <h4>) headings ending with "?"
+ * 4) Markdown (> Question?) or HTML (<blockquote>) blockquotes ending with "?"
+ */
+function extractServiceFaqs(articles = [], serviceName = "", faqItems = []) {
   const faqs = [];
   const seen = new Set();
 
-  const pushFaq = (rawQ, rawA) => {
+  const pushFaq = (
+    rawQ,
+    rawA,
+    { minAnswerLength = 40, requireQuestionMark = true } = {}
+  ) => {
     const q = stripMarkdown(rawQ).replace(/\s+/g, " ").trim();
     const a = stripMarkdown(rawA);
-    if (!isQuestion(q) || a.length < 40) return;
+    const validQ = requireQuestionMark
+      ? isQuestion(q)
+      : q.length >= 4 && q.length <= 240;
+    if (!validQ || a.length < minAnswerLength) return;
 
     const lower = q.toLowerCase();
     // Skip generic duplicate prompts unless contextualized
@@ -68,13 +92,25 @@ function extractServiceFaqs(articles = [], serviceName = "") {
     });
   };
 
+  // Prefer explicit structured FAQ entries from Strapi (service.faq)
+  for (const item of faqItems || []) {
+    if (!item?.question || !item?.answer) continue;
+    pushFaq(item.question, item.answer, {
+      minAnswerLength: 15,
+      requireQuestionMark: false,
+    });
+  }
+
   for (const block of articles || []) {
     const subtitle = (block?.subtitle || "").trim();
     const rawText = block?.text?.data?.text || "";
     if (!rawText.trim()) continue;
 
-    // Pattern A: Markdown sub-headings (## / ### / #### Question?) or blockquotes (> Question?)
-    const lines = rawText.split(/\r?\n/);
+    // Pattern A: Markdown/HTML sub-headings or blockquotes ending with "?"
+    const normalizedText = /<(h[2-4]|blockquote)\b/i.test(rawText)
+      ? normalizeHtmlFaqBlocks(rawText)
+      : rawText;
+    const lines = normalizedText.split(/\r?\n/);
     const subPairs = [];
     let currentQ = null;
     let currentBuf = [];

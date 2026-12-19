@@ -13,6 +13,7 @@ import ServiceVideoSection from "../../components/ServiceVideoSection";
 import ServicePrice from "../../components/ServicePrice";
 import ServiceResults from "../../components/ServiceResults";
 import ServiceSpecialists from "../../components/ServiceSpecialists";
+import ServiceFaq from "../../components/ServiceFaq";
 
 import NavigationBack from "../../components/NavigationBack";
 import Seo from "../../components/Seo";
@@ -33,6 +34,7 @@ function ServicePageTemplate({ location, pageContext, data }) {
     resultSection,
     video,
     prices,
+    faq,
   } = data.strapiService;
 
   const allPersonal = data.allStrapiPersonal?.nodes || [];
@@ -101,6 +103,7 @@ function ServicePageTemplate({ location, pageContext, data }) {
             specialists={displayedSpecialists}
             isFallback={assignedSpecialists.length === 0}
           />
+          <ServiceFaq items={faq} />
           <QuickOrder textMessage={`Хочу записаться на процедуру "${name}"`} />
         </Container>
       </SectionMain>
@@ -118,6 +121,11 @@ export const query = graphql`
       slug
       publishedAt
       updatedAt
+      faq {
+        id
+        question
+        answer
+      }
       article {
         id
         subtitle
@@ -425,7 +433,8 @@ export const Head = ({ location, params, data, pageContext }) => {
 
   const faqEntities = extractServiceFaqs(
     strapiService.article,
-    strapiService.name
+    strapiService.name,
+    strapiService.faq
   );
   const videoSchemas = buildServiceVideoSchemas({
     videos: strapiService.video,

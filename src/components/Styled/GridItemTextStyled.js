@@ -228,6 +228,53 @@ const GridItemTextStyled = styled.div`
     }
   }
 
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    color: #3D3946;
+  }
+
+  thead th {
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6E6A78;
+    border-bottom: 1.5px solid rgba(31, 28, 39, 0.14);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 13px 14px;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(31, 28, 39, 0.08);
+    color: #3D3946;
+  }
+
+  tbody td:first-child {
+    font-weight: 600;
+    color: #1F1C27;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    tbody tr {
+      transition: background-color 160ms ease;
+    }
+
+    tbody tr:hover {
+      background-color: rgba(31, 28, 39, 0.024);
+    }
+  }
+
   &.content-center {
     padding-top: 0;
     align-items: center;

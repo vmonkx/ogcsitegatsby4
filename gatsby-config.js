@@ -111,6 +111,9 @@ const strapiConfig = {
           cover: {
             populate: `*`,
           },
+          faq: {
+            populate: `*`,
+          },
         },
       },
     },

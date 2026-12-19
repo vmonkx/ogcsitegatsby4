@@ -7,6 +7,7 @@ import LastNews from "../components/LastNews";
 import FeaturedServices from "../components/FeaturedServices";
 import FeaturedPromo from "../components/FeaturedPromo";
 import MainAdvantages from "../components/MainAdvantages";
+import ClinicIntro from "../components/ClinicIntro";
 import BackgroundHero from "../components/BackgroundHero";
 
 import Seo from "../components/Seo";
@@ -14,7 +15,7 @@ import { getImage, getSrc } from "gatsby-plugin-image";
 import InstagramSection from "../components/InstagramSection";
 
 const IndexPage = ({ data: { strapiMainPage } }) => {
-  const { hero, MainAdvantage } = strapiMainPage;
+  const { hero, MainAdvantage, clinicIntroTitle, clinicIntro } = strapiMainPage;
 
   return (
     <Layout>
@@ -24,6 +25,10 @@ const IndexPage = ({ data: { strapiMainPage } }) => {
         info={hero.info}
       />
       <MainAdvantages advantages={MainAdvantage} />
+      <ClinicIntro
+        title={clinicIntroTitle}
+        content={clinicIntro?.data?.clinicIntro}
+      />
       <FeaturedServices />
       <FeaturedPromo />
       <LastNews />
@@ -37,6 +42,12 @@ export default IndexPage;
 export const query = graphql`
   query {
     strapiMainPage {
+      clinicIntroTitle
+      clinicIntro {
+        data {
+          clinicIntro
+        }
+      }
       hero {
         info
         title

@@ -2,16 +2,18 @@ import styled, { css } from "styled-components";
 
 const HeaderStyled = css`
   width: 100%;
-  font-size: 2rem;
+  font-size: clamp(1.65rem, 2.4vw, 2rem);
   font-weight: 700;
   text-align: center;
-  letter-spacing: -0.05rem;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
   color: ${(props) => props.theme.primaryColor.color400};
 `;
 
 const HeaderSectionStyled = styled.h2`
   ${HeaderStyled};
-  margin-bottom: 2.5rem;
+  margin-bottom: ${(props) => (props.$hasDescr ? "0.75rem" : "2.5rem")};
 
   background: linear-gradient(to left, #bdc3c7, #6c697c);
   -webkit-background-clip: text;

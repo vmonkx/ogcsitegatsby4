@@ -1,64 +1,33 @@
 import React from "react";
+import PropTypes from "prop-types";
 import { Link } from "gatsby";
 import { GatsbyImage, getImage } from "gatsby-plugin-image";
 import styled from "styled-components";
+import { BiChevronRight } from "@react-icons/all-files/bi/BiChevronRight";
+import HeaderSection from "./HeaderSection";
 import { Section } from "./Styled/Section";
 
-const BlockWrap = styled.aside`
-  padding-top: 8px;
-`;
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-const HeaderGroup = styled.div`
-  margin-bottom: 28px;
-
-  @media ${(props) => props.theme.media.medium} {
-    margin-bottom: 36px;
-  }
-`;
-
-const Eyebrow = styled.p`
-  margin: 0 0 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: ${(props) => props.theme.secondary};
-`;
-
-const ReviewHeading = styled.h2`
-  font-size: clamp(1.5rem, 3vw, 2.1rem);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  margin: 0 0 10px;
-  color: ${(props) => props.theme.primaryColor.color600};
-`;
-
-const ReviewSubtitle = styled.p`
-  max-width: 58ch;
-  font-size: 0.95rem;
-  line-height: 1.55;
-  margin: 0;
-  color: ${(props) => props.theme.primaryColor.color400};
+const ContentWrap = styled.div`
+  max-width: 920px;
+  width: 100%;
+  margin: 0 auto;
 `;
 
 const DoctorsGrid = styled.ul`
   display: grid;
   grid-template-columns: 1fr;
-  gap: 8px 24px;
+  gap: 4px;
   list-style: none;
-  margin: 0 0 28px;
+  margin: 0 -16px;
   padding: 0;
 
   @media ${(props) => props.theme.media.medium} {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 28px;
-  }
-
-  @media ${(props) => props.theme.media.large} {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px 24px;
+    grid-template-columns: ${(props) =>
+      props.$count === 1 ? "minmax(0, 440px)" : "repeat(2, minmax(0, 1fr))"};
+    justify-content: ${(props) => (props.$count === 1 ? "center" : "stretch")};
+    gap: 8px 16px;
   }
 `;
 
@@ -66,82 +35,52 @@ const DoctorItem = styled.li`
   list-style: none;
   margin: 0;
   padding: 0;
+  min-width: 0;
 `;
 
-const DoctorCardLink = styled(Link)`
-  display: flex;
+const DoctorChevron = styled.span`
+  margin-left: auto;
+  margin-right: -4px;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  margin: 0 -12px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  text-decoration: none;
-  color: inherit;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: ${(props) => props.theme.primaryColor.color400};
+  opacity: 0.6;
+  transform: translateX(0);
+  transition:
+    opacity 150ms ease-out,
+    transform 180ms ${EASE_OUT},
+    color 150ms ease-out;
 
-  .doc-chevron {
-    margin-left: auto;
-    flex-shrink: 0;
-    font-size: 1.15rem;
-    line-height: 1;
-    color: ${(props) => props.theme.primaryColor.color300};
-    opacity: 0;
-    transform: translateX(-4px);
-    transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
-      transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
-      color 160ms ease;
+  svg {
+    width: 20px;
+    height: 20px;
+    display: block;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      background-color: rgba(114, 108, 134, 0.06);
-    }
-
-    &:hover .doc-name {
-      color: ${(props) => props.theme.secondary};
-    }
-
-    &:hover .doc-chevron {
-      opacity: 1;
-      transform: translateX(0);
-      color: ${(props) => props.theme.secondary};
-    }
-  }
-
-  &:active {
-    transform: scale(0.985);
-    background-color: rgba(114, 108, 134, 0.1);
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${(props) => props.theme.secondary};
-    outline-offset: 2px;
+    opacity: 0;
+    transform: translateX(-4px);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    transition: background-color 180ms ease;
-
-    &:active {
-      transform: none;
-    }
-
-    .doc-chevron,
-    &:hover .doc-chevron {
-      transform: none;
-    }
+    transform: none;
+    transition: opacity 140ms ease-out, color 140ms ease-out;
   }
 `;
 
 const AvatarWrap = styled.div`
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   flex-shrink: 0;
   border-radius: 50%;
   overflow: hidden;
-  background-color: rgba(114, 108, 134, 0.08);
-  box-shadow: 0 3px 12px rgba(17, 17, 34, 0.08);
+  background-color: #efedf2;
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
   -webkit-mask-image: -webkit-radial-gradient(white, black);
 
   .gatsby-image-wrapper {
@@ -157,58 +96,117 @@ const DoctorMeta = styled.div`
   min-width: 0;
 
   .doc-name {
-    font-size: 0.98rem;
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: -0.01em;
-    color: ${(props) => props.theme.primaryColor.color600};
-    transition: color 160ms ease;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: ${(props) => props.theme.primaryColor.color800};
+    text-wrap: pretty;
+    transition: color 150ms ease-out;
   }
 
   .doc-spec {
-    font-size: 0.84rem;
-    line-height: 1.35;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: 0;
     color: ${(props) => props.theme.primaryColor.color400};
+    text-wrap: pretty;
+  }
+`;
+
+const DoctorCardLink = styled(Link)`
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  text-decoration: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: rgba(108, 105, 124, 0.036);
+    }
+
+    &:hover .doc-name {
+      color: ${(props) => props.theme.primaryColor.color900};
+    }
+
+    &:hover ${DoctorChevron} {
+      opacity: 1;
+      transform: translateX(0);
+      color: ${(props) => props.theme.secondary};
+    }
+  }
+
+  &:active {
+    background-color: rgba(108, 105, 124, 0.07);
+  }
+
+  &:active ${DoctorChevron} {
+    transform: scale(0.96);
+    transition-duration: 100ms;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${(props) => props.theme.secondary};
+    outline-offset: 2px;
+    border-radius: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active ${DoctorChevron} {
+      transform: none;
+    }
+  }
+`;
+
+const DisclaimerWrap = styled.div`
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  border-top-color: oklch(0 0 0 / 0.08);
+  text-align: center;
+
+  @media (prefers-contrast: more) {
+    border-top-color: oklch(0 0 0 / 0.28);
   }
 `;
 
 const MedicalDisclaimer = styled.p`
-  max-width: 68ch;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 400;
   line-height: 1.55;
-  margin: 0;
-  padding-top: 20px;
-  border-top: 1px solid rgba(114, 108, 134, 0.12);
+  margin: 0 auto;
   color: ${(props) => props.theme.primaryColor.color400};
+  text-wrap: balance;
 `;
 
 function formatSpecialty(spec) {
   return (spec || "").replace(/\.+$/, "").trim();
 }
 
-function ServiceSpecialists({ serviceName, specialists = [], isFallback = false }) {
+function ServiceSpecialists({ specialists = [], isFallback = false }) {
   if (!specialists.length) return null;
 
   return (
-    <Section>
-      <BlockWrap aria-label="Врачи и медицинский контроль">
-        <HeaderGroup>
-          <Eyebrow>
-            {isFallback ? "Медицинский контроль" : "Врачи направления"}
-          </Eyebrow>
-          <ReviewHeading>
-            {isFallback
-              ? "Протоколы проверены врачами клиники"
-              : `Кто проводит процедуру «${serviceName}»`}
-          </ReviewHeading>
-          <ReviewSubtitle>
-            Все протоколы и медицинская информация на странице проверены
-            сертифицированными врачами-дерматовенерологами и косметологами OGC
-            clinic.
-          </ReviewSubtitle>
-        </HeaderGroup>
+    <Section aria-labelledby="service-specialists-heading">
+      <HeaderSection
+        id="service-specialists-heading"
+        title={isFallback ? "Врачи клиники" : "Кто проводит процедуру"}
+        descr={
+          isFallback
+            ? "Информация на странице проверена дерматовенерологами и косметологами OGC clinic."
+            : "Приём ведут сертифицированные дерматовенерологи и косметологи OGC clinic."
+        }
+      />
 
-        <DoctorsGrid>
+      <ContentWrap>
+        <DoctorsGrid $count={specialists.length}>
           {specialists.map((doc) => {
             const portrait =
               getImage(doc.miniature?.localFile) ||
@@ -231,22 +229,39 @@ function ServiceSpecialists({ serviceName, specialists = [], isFallback = false 
                       {formatSpecialty(doc.specialty)}
                     </span>
                   </DoctorMeta>
-                  <span className="doc-chevron" aria-hidden="true">
-                    ›
-                  </span>
+                  <DoctorChevron aria-hidden="true">
+                    <BiChevronRight />
+                  </DoctorChevron>
                 </DoctorCardLink>
               </DoctorItem>
             );
           })}
         </DoctorsGrid>
 
-        <MedicalDisclaimer>
-          Перед процедурой врач-косметолог оценивает показания и
-          противопоказания и подбирает протокол индивидуально.
-        </MedicalDisclaimer>
-      </BlockWrap>
+        <DisclaimerWrap>
+          <MedicalDisclaimer>
+            Перед процедурой врач оценивает показания и ограничения на
+            консультации и осмотре.
+          </MedicalDisclaimer>
+        </DisclaimerWrap>
+      </ContentWrap>
     </Section>
   );
 }
+
+ServiceSpecialists.propTypes = {
+  serviceName: PropTypes.string,
+  specialists: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.string,
+      slug: PropTypes.string,
+      name: PropTypes.string,
+      specialty: PropTypes.string,
+      miniature: PropTypes.object,
+      cover: PropTypes.object,
+    })
+  ),
+  isFallback: PropTypes.bool,
+};
 
 export default ServiceSpecialists;
