@@ -5,6 +5,7 @@ import PromoSingle from "../../components/PromoSingle";
 
 import { SectionMain } from "../../components/Styled/Section";
 import Seo from "../../components/Seo";
+import { buildMetaDescription } from "../../utils/seoHelpers";
 
 function promo({ data, location }) {
   if (!data?.strapiPromo) {
@@ -118,11 +119,20 @@ export const Head = ({ location, params, data, pageContext }) => {
   };
 
   const meta = data.strapiPromo.seo?.meta || [];
+  const metaDescription = buildMetaDescription({
+    primary: data.strapiPromo.seo?.description,
+    extras: [
+      data.strapiPromo.article?.data?.childMarkdownRemark?.html,
+      "Специальное предложение Клиники доктора Горчаковой (OGC clinic) в Казани. Запись на приём по телефону +7 (843) 206-07-07.",
+    ],
+    minLength: 135,
+    maxLength: 160,
+  });
 
   return (
     <Seo
       title={data.strapiPromo.seo?.title || data.strapiPromo.name}
-      description={data.strapiPromo.seo?.description}
+      description={metaDescription}
       cover={
         data.strapiPromo.seo?.shareImage?.localFile?.childImageSharp?.resize
           ?.src

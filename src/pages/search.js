@@ -290,7 +290,7 @@ export const Head = ({ location, data }) => {
   return (
     <Seo
       title="Поиск по услугам клиники"
-      description="Поиск аппаратных, инъекционных и эстетических процедур в клинике доктора Горчаковой — OGC clinic (Казань)."
+      description="Быстрый поиск аппаратных, лазерных, инъекционных и эстетических процедур в Клинике доктора Горчаковой — OGC clinic в Казани. Найдите нужную методику онлайн."
       pathname={location.pathname}
       breadCrumbSchema={breadCrumbSchema}
     >

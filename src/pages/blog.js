@@ -91,15 +91,41 @@ export const query = graphql`
   }
 `;
 
-export const Head = ({ location, params, data, pageContext }) => {
-  const titlePage = pageContext?.currentPage
-    ? `Блог OGC clinic - страница ${pageContext?.currentPage}`
-    : "Блог OGC clinic";
+export const Head = ({ location, data, pageContext }) => {
+  const siteUrl = "https://www.ogcclinic.ru";
+  const currentPage = pageContext?.currentPage || 1;
+  const pageSize =
+    pageContext?.pageSize || Number(process.env.GATSBY_PAGE_SIZE) || 5;
+  const totalCount = data?.allStrapiArticle?.totalCount || 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  const titlePage =
+    currentPage > 1
+      ? `Блог клиники — страница ${currentPage} из ${totalPages}`
+      : "Блог клиники косметологии в Казани";
+
+  const descriptionPage =
+    currentPage > 1
+      ? `Страница ${currentPage} из ${totalPages} блога OGC clinic в Казани: статьи врачей-дерматокосметологов об аппаратных и инъекционных процедурах, уходе и новинках.`
+      : "Блог OGC clinic (Клиники доктора Горчаковой) в Казани: разборы аппаратных и инъекционных методик, рекомендации врачей-косметологов, новости и события клиники.";
+
+  const prevUrl =
+    currentPage === 2
+      ? `${siteUrl}/blog/`
+      : currentPage > 2
+        ? `${siteUrl}/blog/${currentPage - 1}/`
+        : null;
+  const nextUrl =
+    currentPage < totalPages ? `${siteUrl}/blog/${currentPage + 1}/` : null;
+
   return (
     <Seo
       title={titlePage}
-      description="Новости и главные события OGC clinic - Клиники доктора Горчаковой"
+      description={descriptionPage}
       pathname={location.pathname}
-    />
+    >
+      {prevUrl && <link rel="prev" href={prevUrl} />}
+      {nextUrl && <link rel="next" href={nextUrl} />}
+    </Seo>
   );
 };

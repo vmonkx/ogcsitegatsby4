@@ -10,6 +10,7 @@ import { SectionMain } from "../../components/Styled/Section";
 import NavigationBack from "../../components/NavigationBack";
 import Seo from "../../components/Seo";
 import HeaderSection from "../../components/HeaderSection";
+import { buildMetaDescription } from "../../utils/seoHelpers";
 
 function CategoryPageTemplate({ pageContext, data }) {
   return (
@@ -155,10 +156,20 @@ export const Head = ({ location, params, data, pageContext }) => {
     },
   };
 
+  const metaDescription = buildMetaDescription({
+    primary: data.strapiCategory.seo?.description,
+    extras: [
+      data.strapiCategory.description,
+      "Оригинальные методики, опытные врачи-дерматокосметологи и запись на консультацию в OGC clinic (Казань).",
+    ],
+    minLength: 135,
+    maxLength: 160,
+  });
+
   return (
     <Seo
       title={data.strapiCategory.seo?.title || data.strapiCategory.name}
-      description={data.strapiCategory.seo?.description}
+      description={metaDescription}
       meta={data.strapiCategory.seo?.meta}
       cover={
         data.strapiCategory.seo?.shareImage?.localFile?.childImageSharp?.resize

@@ -5,6 +5,7 @@ import ArticleBlog from "../../components/ArticleBlog";
 import Layout from "../../components/Layout";
 
 import Seo from "../../components/Seo";
+import { buildMetaDescription } from "../../utils/seoHelpers";
 
 function ArticleBlogTemplate({ data, pageContext, location }) {
   return (
@@ -159,11 +160,21 @@ export const Head = ({ location, params, data, pageContext }) => {
     },
   };
 
+  const metaDescription = buildMetaDescription({
+    primary: data.strapiArticle.description,
+    extras: [
+      data.strapiArticle.content?.data?.childMarkdownRemark?.html,
+      "Статья специалистов Клиники доктора Горчаковой (OGC clinic) в Казани. Запись на консультацию по телефону +7 (843) 206-07-07.",
+    ],
+    minLength: 135,
+    maxLength: 160,
+  });
+
   return (
     <Seo
       title={data.strapiArticle.title}
       cover={localCoverSrc}
-      description={data.strapiArticle.description}
+      description={metaDescription}
       breadCrumbSchema={breadCrumbSchema}
       articleSchema={articleSchema}
       publishedAt={data.strapiArticle.publishedAt}

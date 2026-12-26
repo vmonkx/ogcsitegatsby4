@@ -21,10 +21,10 @@ function Contacts() {
 
 export default Contacts;
 
-export const Head = ({location}) => (
+export const Head = ({ location }) => (
   <Seo
-    title="Наши контакты"
-    description="Сведения о медицинской организации. Контактная информация о Клинике доктора Горчаковой - OGC clinic"
+    title="Контакты и схема проезда в Казани"
+    description="Контакты OGC clinic (Клиники доктора Горчаковой) в Казани: ул. Николая Ершова, д. 57г, тел. +7 (843) 206-07-07, режим работы без выходных, карта и запись."
     pathname={location.pathname}
   />
 );

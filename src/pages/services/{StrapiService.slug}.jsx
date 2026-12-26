@@ -23,6 +23,7 @@ import {
   extractServiceFaqs,
   buildServiceVideoSchemas,
 } from "../../utils/serviceSchemaHelpers";
+import { buildMetaDescription } from "../../utils/seoHelpers";
 
 function ServicePageTemplate({ location, pageContext, data }) {
   const {
@@ -462,10 +463,30 @@ export const Head = ({ location, params, data, pageContext }) => {
       ? { "@context": "https://schema.org", ...serviceNode }
       : { "@context": "https://schema.org", "@graph": graphNodes };
 
+  const firstArticleText =
+    (strapiService.article || []).find((block) => block?.text?.data?.text)?.text
+      ?.data?.text || "";
+  const minPrice =
+    numericPrices.length > 0 ? Math.min(...numericPrices) : null;
+  const priceHint = minPrice
+    ? `Стоимость процедуры от ${minPrice.toLocaleString("ru-RU")} ₽ в OGC clinic (Казань).`
+    : "Приём врачей-дерматокосметологов в OGC clinic (Казань).";
+  const metaDescription = buildMetaDescription({
+    primary: strapiService.seo?.description,
+    extras: [
+      firstArticleText,
+      priceHint,
+      "Оригинальное оборудование и сертифицированные врачи. Запись на консультацию по телефону +7 (843) 206-07-07.",
+    ],
+    fallback: `${strapiService.name} в Клинике доктора Горчаковой — OGC clinic в Казани. ${priceHint}`,
+    minLength: 135,
+    maxLength: 160,
+  });
+
   return (
     <Seo
       title={strapiService.seo?.title || strapiService.name}
-      description={strapiService.seo?.description}
+      description={metaDescription}
       pathname={normalizedPath}
       meta={strapiService.seo?.meta}
       cover={coverSrc}

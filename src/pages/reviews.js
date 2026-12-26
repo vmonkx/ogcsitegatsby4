@@ -25,8 +25,8 @@ export default ReviewsPage;
 
 export const Head = ({ location }) => (
   <Seo
-    title="Оставить отзыв"
-    description="Напишите нам отзыв - это поможет нам стать еще лучше для Вас!"
+    title="Отзывы пациентов о клинике в Казани"
+    description="Реальные отзывы пациентов о Клинике доктора Горчаковой (OGC clinic) в Казани на Яндекс Картах, 2ГИС, ПроДокторов и Flamp. Поделитесь впечатлениями о визите."
     pathname={location.pathname}
   />
 );

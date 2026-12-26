@@ -28,6 +28,7 @@ import {
 
 import RussianName from "../../utils/getName";
 import { isCategoryHidden } from "../../utils/hiddenCategories";
+import { buildMetaDescription } from "../../utils/seoHelpers";
 
 function SpecialistTemplatePage({ data, pageContext, location }) {
   const { toggle, setTextMessage } = useModalWindow();
@@ -392,10 +393,28 @@ export const Head = ({ location, params, data, pageContext }) => {
     },
   };
 
+  const topServicesHint =
+    knowsAbout.length > 0
+      ? `Процедуры: ${knowsAbout.slice(0, 3).join(", ")}.`
+      : "";
+  const primaryDescription = strapiPersonal.seo?.description
+    ? `${strapiPersonal.name} — ${strapiPersonal.seo.description}`
+    : `${strapiPersonal.name} — ${strapiPersonal.specialty} клиники OGC clinic в Казани`;
+  const metaDescription = buildMetaDescription({
+    primary: primaryDescription,
+    extras: [
+      strapiPersonal.description,
+      topServicesHint,
+      "Запись на консультацию в Клинике доктора Горчаковой (Казань) по телефону +7 (843) 206-07-07.",
+    ],
+    minLength: 135,
+    maxLength: 160,
+  });
+
   return (
     <Seo
       title={strapiPersonal.seo?.title || strapiPersonal.name}
-      description={`${strapiPersonal.name} - ${strapiPersonal.seo?.description || strapiPersonal.specialty}`}
+      description={metaDescription}
       cover={
         strapiPersonal.seo?.shareImage?.localFile?.childImageSharp?.resize?.src ||
         strapiPersonal.cover?.url

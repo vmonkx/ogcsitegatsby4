@@ -2,6 +2,11 @@ import React from "react";
 
 import { useSiteMetaData } from "../hooks/useSiteMetadata";
 import PropTypes from "prop-types";
+import {
+  buildMetaDescription,
+  cleanMetaText,
+  formatSeoTitle,
+} from "../utils/seoHelpers";
 
 const Seo = ({
   title,
@@ -53,13 +58,27 @@ const Seo = ({
     : `${baseUrl}/ogc-logo.png`;
   const formattedPhone = "+7-843-206-07-07";
 
+  const rawPageTitle = cleanMetaText(title);
+  const resolvedDefaultTitle = cleanMetaText(siteName || defaultTitle);
+  const formattedTitle = formatSeoTitle(rawPageTitle, {
+    defaultTitle: resolvedDefaultTitle,
+    maxLength: 68,
+  });
+  const formattedDescription = buildMetaDescription({
+    primary: description || defaultSeo.description || defaultDescription,
+    fallback: defaultDescription,
+    minLength: 135,
+    maxLength: 160,
+  });
+
   const seo = {
-    description: description || defaultSeo.description || defaultDescription,
+    description: formattedDescription,
     url: `${baseUrl}/`,
     baseUrl,
     pageUrl: `${baseUrl}${normalizedPath}`,
-    pageTitle: title,
-    defaultTitle: siteName || defaultTitle,
+    pageTitle: rawPageTitle,
+    documentTitle: formattedTitle,
+    defaultTitle: resolvedDefaultTitle,
     cover: cover
       ? cover.startsWith("http")
         ? cover
@@ -184,13 +203,7 @@ const Seo = ({
 
   return (
     <>
-      <title>
-        {seo.pageTitle
-          ? seo.pageTitle.includes(defaultTitle)
-            ? seo.pageTitle
-            : `${seo.pageTitle} - ${defaultTitle}`
-          : seo.defaultTitle}
-      </title>
+      <title>{seo.documentTitle}</title>
       <meta name="description" content={seo.description} />
       <meta name="image" content={seo.cover} />
       <meta

@@ -191,8 +191,8 @@ export const Head = ({ location, data: { allStrapiService } }) => {
 
   return (
     <Seo
-      title="Стоимость услуг"
-      description="Прайс-лист на услуги клиники доктора Горчаковой - OGC clinic"
+      title="Цены на услуги косметологии в Казани"
+      description="Актуальный прайс-лист OGC clinic в Казани с кодами номенклатуры Минздрава РФ: цены на аппаратный SMAS-лифтинг, лазерные, инъекционные и уходовые процедуры."
       pathname={location.pathname}
       breadCrumbSchema={breadCrumbSchema}
       customSchema={schemaData}
